@@ -2,34 +2,48 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/app_typography.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Top bar shown by most engines: progress, score and an optional timer.
 class GameHud extends StatelessWidget {
-  const GameHud({super.key, required this.score, this.round, this.total, this.timer, this.extra});
+  const GameHud({super.key, required this.score, this.round, this.total, this.timer, this.extra, this.scoreLabel = 'pts'});
 
   final int score;
   final int? round;
   final int? total;
   final Widget? timer;
   final Widget? extra;
+  final String scoreLabel;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
       child: Column(
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               if (round != null && total != null)
-                Text('${round! + 1} / $total', style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(text: '${round! + 1}', style: AppType.number(18)),
+                      TextSpan(
+                        text: ' / $total',
+                        style: AppType.number(14, color: AppColors.textFaint, weight: FontWeight.w500),
+                      ),
+                    ],
+                  ),
+                ),
               const Spacer(),
               ?extra,
-              const SizedBox(width: 8),
-              _ScoreChip(score: score),
+              const SizedBox(width: 12),
+              _ScoreCounter(score: score, label: scoreLabel),
             ],
           ),
           if (timer != null) ...[const SizedBox(height: 10), timer!],
@@ -39,21 +53,31 @@ class GameHud extends StatelessWidget {
   }
 }
 
-class _ScoreChip extends StatelessWidget {
-  const _ScoreChip({required this.score});
+class _ScoreCounter extends StatelessWidget {
+  const _ScoreCounter({required this.score, required this.label});
 
   final int score;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 200),
-      transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
-      child: Container(
-        key: ValueKey(score),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(20)),
-        child: Text('$score pts', style: const TextStyle(fontWeight: FontWeight.w900)),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: score.toDouble()),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      builder: (context, v, _) => Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: v.round().toString(),
+              style: AppType.number(22, color: AppColors.volt),
+            ),
+            TextSpan(
+              text: ' $label',
+              style: AppType.number(12, color: AppColors.textMuted, weight: FontWeight.w500),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -61,57 +85,66 @@ class _ScoreChip extends StatelessWidget {
 
 enum AnswerState { idle, selected, correct, wrong, disabled }
 
-/// A big tappable answer (quiz options, true/false, polls…).
+/// A tappable answer (quiz options, true/false, polls…).
 class AnswerButton extends StatelessWidget {
   const AnswerButton({super.key, required this.label, required this.onTap, this.state = AnswerState.idle, this.leading, this.color});
 
   final String label;
   final VoidCallback? onTap;
   final AnswerState state;
+
+  /// Short key shown in a box on the left ("A", "1"…).
   final String? leading;
   final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final (bg, border) = switch (state) {
-      AnswerState.correct => (AppColors.success.withValues(alpha: 0.25), AppColors.success),
-      AnswerState.wrong => (AppColors.danger.withValues(alpha: 0.25), AppColors.danger),
-      AnswerState.selected => (AppColors.primary.withValues(alpha: 0.25), AppColors.primary),
-      AnswerState.disabled => (AppColors.surface, AppColors.border),
-      AnswerState.idle => (AppColors.surfaceHigh, color ?? AppColors.border),
+    final (bg, border, keyBg, keyFg) = switch (state) {
+      AnswerState.correct => (AppColors.tint(AppColors.success, 0.18), AppColors.success, AppColors.success, AppColors.ink),
+      AnswerState.wrong => (AppColors.tint(AppColors.danger, 0.18), AppColors.danger, AppColors.danger, Colors.white),
+      AnswerState.selected => (AppColors.tint(AppColors.volt, 0.14), AppColors.volt, AppColors.volt, AppColors.onVolt),
+      AnswerState.disabled => (AppColors.surface, AppColors.line, AppColors.surfaceHigh, AppColors.textFaint),
+      AnswerState.idle => (AppColors.surface, color ?? AppColors.lineStrong, AppColors.surfaceHigher, AppColors.textMuted),
     };
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: const Duration(milliseconds: 160),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: border, width: state == AnswerState.idle ? 1 : 2),
+        borderRadius: BorderRadius.circular(AppSpace.radius),
+        border: Border.all(color: border, width: state == AnswerState.idle || state == AnswerState.disabled ? 1 : 1.5),
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppSpace.radius),
           onTap: state == AnswerState.idle ? onTap : null,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             child: Row(
               children: [
                 if (leading != null) ...[
-                  Text(leading!, style: const TextStyle(fontSize: 18)),
+                  Container(
+                    width: 30,
+                    height: 30,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: keyBg, borderRadius: BorderRadius.circular(7)),
+                    child: Text(leading!, style: AppType.number(13.5, color: keyFg)),
+                  ),
                   const SizedBox(width: 12),
                 ],
                 Expanded(
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.3,
                       color: state == AnswerState.disabled ? AppColors.textFaint : AppColors.text,
                     ),
                   ),
                 ),
-                if (state == AnswerState.correct) const Icon(Icons.check_circle, color: AppColors.success),
-                if (state == AnswerState.wrong) const Icon(Icons.cancel, color: AppColors.danger),
+                if (state == AnswerState.correct) const Icon(Icons.check_rounded, color: AppColors.success),
+                if (state == AnswerState.wrong) const Icon(Icons.close_rounded, color: AppColors.danger),
               ],
             ),
           ),
@@ -121,35 +154,48 @@ class AnswerButton extends StatelessWidget {
   }
 }
 
-/// The question / prompt card at the top of knowledge games.
+/// The question / prompt block at the top of knowledge games.
 class PromptCard extends StatelessWidget {
-  const PromptCard({super.key, required this.text, this.emoji, this.fontSize = 20});
+  const PromptCard({super.key, required this.text, this.icon, this.fontSize = 20, this.overline});
 
   final String text;
-  final String? emoji;
+  final IconData? icon;
   final double fontSize;
+  final String? overline;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppSpace.radiusLg),
+        border: Border.all(color: AppColors.line),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (emoji != null) ...[Text(emoji!, style: const TextStyle(fontSize: 44)), const SizedBox(height: 10)],
-          Text(text, textAlign: TextAlign.center, style: TextStyle(fontSize: fontSize, fontWeight: FontWeight.w800, height: 1.3)),
+          if (icon != null || overline != null) ...[
+            Row(
+              children: [
+                if (icon != null) ...[Icon(icon, size: 16, color: AppColors.volt), const SizedBox(width: 6)],
+                if (overline != null) Text(overline!.toUpperCase(), style: AppType.overline),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          Text(
+            text,
+            style: TextStyle(fontFamily: AppType.display, fontSize: fontSize, fontWeight: FontWeight.w600, height: 1.3, letterSpacing: -0.2),
+          ),
         ],
       ),
     );
   }
 }
 
-/// "3, 2, 1, GO" before action games so the player is ready.
+/// "3, 2, 1" before action games so the player is ready.
 class ReadyCountdown extends StatefulWidget {
   const ReadyCountdown({super.key, required this.onDone, this.title, this.subtitle});
 
@@ -174,7 +220,7 @@ class _ReadyCountdownState extends State<ReadyCountdown> {
         widget.onDone();
       } else {
         setState(() => _count--);
-        HapticFeedback.selectionClick();
+        Haptics.selectionClick();
       }
     });
   }
@@ -188,26 +234,36 @@ class _ReadyCountdownState extends State<ReadyCountdown> {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.title != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Text(widget.title!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.title != null) Text(widget.title!, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+            if (widget.subtitle != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  widget.subtitle!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.textMuted),
+                ),
+              ),
+            const SizedBox(height: 28),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              transitionBuilder: (c, a) => FadeTransition(
+                opacity: a,
+                child: ScaleTransition(scale: Tween(begin: 1.3, end: 1.0).animate(a), child: c),
+              ),
+              child: Text(
+                '$_count',
+                key: ValueKey(_count),
+                style: AppType.number(112, color: AppColors.volt),
+              ),
             ),
-          if (widget.subtitle != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-              child: Text(widget.subtitle!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textMuted)),
-            ),
-          const SizedBox(height: 24),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
-            transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
-            child: Text('$_count', key: ValueKey(_count), style: const TextStyle(fontSize: 96, fontWeight: FontWeight.w900)),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -258,7 +314,7 @@ abstract class GameLoop extends ChangeNotifier {
   }
 }
 
-/// Feedback flash ("+15", "Raté !") floating over the game.
+/// Short feedback message ("Bonne réponse", "Raté").
 class FeedbackBanner extends StatelessWidget {
   const FeedbackBanner({super.key, required this.text, required this.positive});
 
@@ -267,13 +323,24 @@ class FeedbackBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = positive ? AppColors.success : AppColors.danger;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: (positive ? AppColors.success : AppColors.danger).withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(30),
+        color: AppColors.tint(color, 0.16),
+        borderRadius: BorderRadius.circular(AppSpace.radius),
+        border: Border.all(color: color),
       ),
-      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(positive ? Icons.check_circle_rounded : Icons.cancel_rounded, color: color, size: 18),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600)),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -306,12 +373,53 @@ class ProgressBarTimer extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = fraction.clamp(0, 1).toDouble();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(6),
       child: LinearProgressIndicator(
         value: f,
-        minHeight: 8,
-        backgroundColor: AppColors.surfaceHigh,
-        valueColor: AlwaysStoppedAnimation(f > 0.5 ? AppColors.success : (f > 0.2 ? AppColors.warning : AppColors.danger)),
+        minHeight: 6,
+        backgroundColor: AppColors.line,
+        valueColor: AlwaysStoppedAnimation(f > 0.25 ? AppColors.volt : AppColors.ember),
+      ),
+    );
+  }
+}
+
+/// A big square key used by number pads, letters and choice grids.
+class GameKey extends StatelessWidget {
+  const GameKey({super.key, required this.label, required this.onTap, this.state = AnswerState.idle, this.fontSize = 20, this.width, this.height = 52});
+
+  final String label;
+  final VoidCallback? onTap;
+  final AnswerState state;
+  final double fontSize;
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final (bg, fg) = switch (state) {
+      AnswerState.correct => (AppColors.success, AppColors.ink),
+      AnswerState.wrong => (AppColors.tint(AppColors.danger, 0.4), AppColors.textMuted),
+      AnswerState.selected => (AppColors.volt, AppColors.onVolt),
+      AnswerState.disabled => (AppColors.surface, AppColors.textFaint),
+      AnswerState.idle => (AppColors.surfaceHigh, AppColors.text),
+    };
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: const BorderSide(color: AppColors.line),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: state == AnswerState.idle ? onTap : null,
+          child: Center(
+            child: Text(label, style: AppType.number(fontSize, color: fg)),
+          ),
+        ),
       ),
     );
   }

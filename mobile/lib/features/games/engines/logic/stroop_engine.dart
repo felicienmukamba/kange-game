@@ -1,12 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Stroop test: a colour word printed in another ink. Pick the INK colour.
 /// Variant `chaos`: the rule randomly switches between "ink" and "word".
@@ -59,14 +59,14 @@ class _StroopEngineState extends State<StroopEngine> {
   void _answer(int i) {
     if (_done) return;
     final ok = i == (_askInk ? _ink : _word);
-    ok ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
+    ok ? Haptics.lightImpact() : Haptics.heavyImpact();
     setState(() {
       if (ok) {
         _right++;
         _score += 10;
       } else {
         _wrong++;
-        _score = (_score - 5).clamp(0, 1 << 30);
+        _score = _score >= 5 ? _score - 5 : 0;
       }
       _flash = ok ? 1 : 0;
       _next();
@@ -79,19 +79,24 @@ class _StroopEngineState extends State<StroopEngine> {
     if (_done) return;
     _done = true;
     final total = _right + _wrong;
-    widget.run.onFinish(GameOutcome(
-      score: _score,
-      rating: GameOutcome.ratingOf((_right / 35) * (total == 0 ? 0 : _right / total)),
-      won: _right >= 25,
-      summary: '$_right bonnes réponses, $_wrong erreurs',
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        score: _score,
+        rating: GameOutcome.ratingOf((_right / 35) * (total == 0 ? 0 : _right / total)),
+        won: _right >= 25,
+        summary: '$_right bonnes réponses, $_wrong erreurs',
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GameHud(score: _score, timer: CountdownBar(duration: _limit, onElapsed: _finish)),
+        GameHud(
+          score: _score,
+          timer: CountdownBar(duration: _limit, onElapsed: _finish),
+        ),
         Expanded(
           child: EngineBody(
             child: Column(
@@ -100,13 +105,10 @@ class _StroopEngineState extends State<StroopEngine> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: (_askInk ? AppColors.primary : AppColors.accent).withValues(alpha: 0.2),
+                    color: (_askInk ? AppColors.volt : AppColors.ember).withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text(
-                    _askInk ? '🎨 Quelle est la COULEUR du texte ?' : '📖 Quel MOT est écrit ?',
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
+                  child: Text(_askInk ? 'Quelle est la COULEUR du texte ?' : 'Quel MOT est écrit ?', style: const TextStyle(fontWeight: FontWeight.w900)),
                 ),
                 const SizedBox(height: 24),
                 AnimatedContainer(
@@ -118,7 +120,10 @@ class _StroopEngineState extends State<StroopEngine> {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Center(
-                    child: Text(_names[_word], style: TextStyle(fontSize: 54, fontWeight: FontWeight.w900, color: _colors[_ink])),
+                    child: Text(
+                      _names[_word],
+                      style: TextStyle(fontSize: 54, fontWeight: FontWeight.w900, color: _colors[_ink]),
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -137,7 +142,11 @@ class _StroopEngineState extends State<StroopEngine> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Container(width: 16, height: 16, decoration: BoxDecoration(color: _colors[i], shape: BoxShape.circle)),
+                            Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(color: _colors[i], shape: BoxShape.circle),
+                            ),
                             const SizedBox(width: 8),
                             Text(_names[i], style: const TextStyle(fontWeight: FontWeight.w900)),
                           ],

@@ -17,6 +17,8 @@ linter:
   rules:
     # Private fields set from named parameters are the norm here.
     prefer_initializing_formals: false
+    # Game rules use a short `s` for the state parameter throughout.
+    avoid_renaming_method_parameters: false
     always_declare_return_types: true
     avoid_dynamic_calls: true
     avoid_print: true

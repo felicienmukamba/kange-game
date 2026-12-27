@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../engine/game_run.dart';
 import 'arcade_host.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Flappy-style: tap to flap through the gaps.
 class FlappyGame extends ArcadeGame {
@@ -23,7 +24,7 @@ class FlappyGame extends ArcadeGame {
   static const pipeW = 64.0;
 
   @override
-  String get title => 'Flappy 🐤';
+  String get title => 'Flappy';
 
   @override
   String get help => 'Touche pour battre des ailes. Passe entre les tuyaux.';
@@ -37,7 +38,7 @@ class FlappyGame extends ArcadeGame {
   @override
   void onTapDown(Offset position) {
     vy = flap;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
   }
 
   @override
@@ -78,10 +79,7 @@ class FlappyGame extends ArcadeGame {
     final pipePaint = Paint()..color = AppColors.success;
     for (final p in _pipes) {
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(p.x, 0, pipeW, p.top), const Radius.circular(8)), pipePaint);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(p.x, p.top + p.gap, pipeW, size.height - p.top - p.gap), const Radius.circular(8)),
-        pipePaint,
-      );
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(p.x, p.top + p.gap, pipeW, size.height - p.top - p.gap), const Radius.circular(8)), pipePaint);
     }
     canvas.save();
     canvas.translate(birdX, y);
@@ -92,11 +90,11 @@ class FlappyGame extends ArcadeGame {
 
   @override
   GameOutcome outcome() => GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(score / 25),
-        won: score >= 15,
-        summary: '$score tuyau${score > 1 ? 'x' : ''} franchi${score > 1 ? 's' : ''}',
-      );
+    score: score,
+    rating: GameOutcome.ratingOf(score / 25),
+    won: score >= 15,
+    summary: '$score tuyau${score > 1 ? 'x' : ''} franchi${score > 1 ? 's' : ''}',
+  );
 
   @override
   void dispose() {

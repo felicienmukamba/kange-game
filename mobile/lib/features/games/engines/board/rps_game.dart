@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/json.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../../multiplayer/domain/lockstep.dart';
 import 'board_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 class RpsState {
   const RpsState({required this.players, this.picks = const {}, this.wins = const {}, this.history = const [], this.winner});
@@ -35,8 +35,7 @@ class RpsGame extends LockstepGame<RpsState> {
   bool get supportsBots => true;
 
   @override
-  RpsState initial(List<String> players, int seed) =>
-      RpsState(players: players.take(2).toList(), wins: {for (final p in players.take(2)) p: 0});
+  RpsState initial(List<String> players, int seed) => RpsState(players: players.take(2).toList(), wins: {for (final p in players.take(2)) p: 0});
 
   static int beats(String a, String b) {
     if (a == b) return 0;
@@ -71,7 +70,12 @@ class RpsGame extends LockstepGame<RpsState> {
   @override
   (String, Json)? botMove(RpsState s, String bot, SeededRandom random) {
     if (s.over || s.picks.containsKey(bot)) return null;
-    return ('pick', {'c': const ['r', 'p', 's'][random.nextInt(3)]});
+    return (
+      'pick',
+      {
+        'c': const ['r', 'p', 's'][random.nextInt(3)],
+      },
+    );
   }
 
   @override
@@ -104,7 +108,7 @@ class _RpsView extends StatelessWidget {
         Expanded(
           child: Center(
             child: last == null
-                ? const Text('Premier à 3 manches 🏆', style: TextStyle(fontSize: 18, color: AppColors.textMuted))
+                ? const Text('Premier à 3 manches', style: TextStyle(fontSize: 18, color: AppColors.textMuted))
                 : Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -112,15 +116,19 @@ class _RpsView extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           _Hand(name: i0, pick: last.$1),
-                          const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Text('VS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20))),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 20),
+                            child: Text('VS', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+                          ),
                           _Hand(name: i1, pick: last.$2),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      Text(
-                        switch (RpsGame.beats(last.$1, last.$2)) { 1 => '$i0 gagne la manche', -1 => '$i1 gagne la manche', _ => 'Égalité !' },
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
+                      Text(switch (RpsGame.beats(last.$1, last.$2)) {
+                        1 => '$i0 gagne la manche',
+                        -1 => '$i1 gagne la manche',
+                        _ => 'Égalité !',
+                      }, style: const TextStyle(fontWeight: FontWeight.w800)),
                     ],
                   ),
           ),
@@ -140,14 +148,18 @@ class _RpsView extends StatelessWidget {
                           for (final c in const ['r', 'p', 's'])
                             GestureDetector(
                               onTap: () {
-                                HapticFeedback.mediumImpact();
+                                Haptics.mediumImpact();
                                 view.send('pick', {'c': c});
                               },
                               child: Container(
                                 width: 92,
                                 height: 92,
                                 alignment: Alignment.center,
-                                decoration: BoxDecoration(color: AppColors.surfaceHigh, borderRadius: BorderRadius.circular(24), border: Border.all(color: AppColors.border)),
+                                decoration: BoxDecoration(
+                                  color: AppColors.surfaceHigh,
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(color: AppColors.line),
+                                ),
                                 child: Text(RpsGame.emoji[c]!, style: const TextStyle(fontSize: 46)),
                               ),
                             ),

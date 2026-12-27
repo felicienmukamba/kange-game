@@ -5,8 +5,7 @@ import '../../../core/utils/json.dart';
 class GameCategory extends Equatable {
   const GameCategory({required this.id, required this.emoji, required this.name});
 
-  factory GameCategory.fromJson(Json j) =>
-      GameCategory(id: j.integer('id'), emoji: j.str('emoji', '🎮'), name: j.str('name'));
+  factory GameCategory.fromJson(Json j) => GameCategory(id: j.integer('id'), emoji: j.str('emoji', '🎮'), name: j.str('name'));
 
   final int id;
   final String emoji;
@@ -18,21 +17,10 @@ class GameCategory extends Equatable {
 
 /// One of the 1000 challenges: a title, its category and the engine that runs it.
 class GameDefinition extends Equatable {
-  const GameDefinition({
-    required this.id,
-    required this.title,
-    required this.categoryId,
-    required this.engine,
-    this.config = const {},
-  });
+  const GameDefinition({required this.id, required this.title, required this.categoryId, required this.engine, this.config = const {}});
 
-  factory GameDefinition.fromJson(Json j) => GameDefinition(
-        id: j.str('id'),
-        title: j.str('t'),
-        categoryId: j.integer('c'),
-        engine: j.str('e'),
-        config: j.obj('cfg'),
-      );
+  factory GameDefinition.fromJson(Json j) =>
+      GameDefinition(id: j.str('id'), title: j.str('t'), categoryId: j.integer('c'), engine: j.str('e'), config: j.obj('cfg'));
 
   final String id;
   final String title;
@@ -56,14 +44,12 @@ class GameDefinition extends Equatable {
 
 class Catalog {
   Catalog({required this.categories, required this.games})
-      : _byId = {for (final g in games) g.id: g},
-        _byCategory = _group(games),
-        _categoryById = {for (final c in categories) c.id: c};
+    : _byId = {for (final g in games) g.id: g},
+      _byCategory = _group(games),
+      _categoryById = {for (final c in categories) c.id: c};
 
-  factory Catalog.fromJson(Json j) => Catalog(
-        categories: j.objList('categories').map(GameCategory.fromJson).toList(),
-        games: j.objList('games').map(GameDefinition.fromJson).toList(),
-      );
+  factory Catalog.fromJson(Json j) =>
+      Catalog(categories: j.objList('categories').map(GameCategory.fromJson).toList(), games: j.objList('games').map(GameDefinition.fromJson).toList());
 
   final List<GameCategory> categories;
   final List<GameDefinition> games;

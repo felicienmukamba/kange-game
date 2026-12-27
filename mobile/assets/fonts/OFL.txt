@@ -1,0 +1,8 @@
+Fonts bundled with REWIFY
+
+- Inter — Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+- Space Grotesk — Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+- ChessGlyphs — subset (U+2654–U+265F) of Noto Sans Symbols 2, Copyright 2022 Google LLC
+
+All are licensed under the SIL Open Font License, Version 1.1.
+Full text: https://openfontlicense.org/open-font-license-official-text/

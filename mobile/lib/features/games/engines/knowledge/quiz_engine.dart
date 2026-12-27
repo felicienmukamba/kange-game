@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../domain/content.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Multiple-choice quiz. Catalogue options:
 /// `topic`, `count`, `time`, `suddenDeath`/`elimination`, `shrinking`, `gameShow` (jokers),
@@ -103,10 +103,10 @@ class _QuizEngineState extends State<QuizEngine> {
         final bonus = (_maxBonus * (1 - elapsed / limit)).round().clamp(0, _maxBonus);
         final multiplier = _combo ? min(_streak, 5) : 1;
         _score += (_basePoints + bonus) * multiplier;
-        HapticFeedback.lightImpact();
+        Haptics.lightImpact();
       } else {
         _streak = 0;
-        HapticFeedback.heavyImpact();
+        Haptics.heavyImpact();
       }
       if (_bot && _botRandom.nextDouble() < 0.62) {
         _botScore += _basePoints + _botRandom.nextInt(_maxBonus + 1);
@@ -132,7 +132,10 @@ class _QuizEngineState extends State<QuizEngine> {
   }
 
   void _useFifty() {
-    final wrong = [for (var i = 0; i < _q.options.length; i++) if (i != _q.answer) i]..shuffle(_botRandom);
+    final wrong = [
+      for (var i = 0; i < _q.options.length; i++)
+        if (i != _q.answer) i,
+    ]..shuffle(_botRandom);
     setState(() {
       _fiftyUsed = true;
       _hidden = wrong.take(max(0, _q.options.length - 2)).toSet();
@@ -160,16 +163,15 @@ class _QuizEngineState extends State<QuizEngine> {
   void _finish() {
     final total = _questions.length;
     final won = _bot ? _score > _botScore : _correct >= (total * 0.7).ceil();
-    run.onFinish(GameOutcome(
-      score: _score,
-      rating: GameOutcome.ratingOf(_correct / total),
-      won: won,
-      summary: '$_correct bonne${_correct > 1 ? 's' : ''} réponse${_correct > 1 ? 's' : ''} sur $total',
-      details: [
-        if (_bot) 'Toi $_score – $_botScore IA ${won ? '🏆' : '🤖'}',
-        'Temps total : ${_clock.elapsed.inSeconds} s',
-      ],
-    ));
+    run.onFinish(
+      GameOutcome(
+        score: _score,
+        rating: GameOutcome.ratingOf(_correct / total),
+        won: won,
+        summary: '$_correct bonne${_correct > 1 ? 's' : ''} réponse${_correct > 1 ? 's' : ''} sur $total',
+        details: [if (_bot) 'Toi $_score – $_botScore IA', 'Temps total : ${_clock.elapsed.inSeconds} s'],
+      ),
+    );
   }
 
   @override
@@ -181,13 +183,8 @@ class _QuizEngineState extends State<QuizEngine> {
           score: _score,
           round: _index,
           total: _questions.length,
-          extra: _bot ? Text('🤖 $_botScore', style: const TextStyle(fontWeight: FontWeight.w800)) : null,
-          timer: CountdownBar(
-            key: ValueKey(_index),
-            duration: _timeLimit,
-            paused: _revealed,
-            onElapsed: () => _answer(null),
-          ),
+          extra: _bot ? Text('$_botScore', style: const TextStyle(fontWeight: FontWeight.w800)) : null,
+          timer: CountdownBar(key: ValueKey(_index), duration: _timeLimit, paused: _revealed, onElapsed: () => _answer(null)),
         ),
         Expanded(
           child: EngineBody(
@@ -198,7 +195,12 @@ class _QuizEngineState extends State<QuizEngine> {
                 if (_combo && _streak > 1)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: Center(child: Text('🔥 Combo x${min(_streak, 5)}', style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w900))),
+                    child: Center(
+                      child: Text(
+                        'Combo x${min(_streak, 5)}',
+                        style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w900),
+                      ),
+                    ),
                   ),
                 const SizedBox(height: 16),
                 for (var i = 0; i < q.options.length; i++)
@@ -214,17 +216,17 @@ class _QuizEngineState extends State<QuizEngine> {
                         state: !_revealed
                             ? (_hidden.contains(i) ? AnswerState.disabled : AnswerState.idle)
                             : i == q.answer
-                                ? AnswerState.correct
-                                : i == _selected
-                                    ? AnswerState.wrong
-                                    : AnswerState.disabled,
+                            ? AnswerState.correct
+                            : i == _selected
+                            ? AnswerState.wrong
+                            : AnswerState.disabled,
                       ),
                     ),
                   ),
                 if (_revealed && _selected != q.answer && _forfeit != null)
                   const Padding(
                     padding: EdgeInsets.only(top: 8),
-                    child: FeedbackBanner(text: '💃 Raté ! Gage : danse 5 secondes !', positive: false),
+                    child: FeedbackBanner(text: 'Raté ! Gage : danse 5 secondes !', positive: false),
                   ),
                 if (_jokers && !_revealed)
                   Padding(
@@ -232,7 +234,7 @@ class _QuizEngineState extends State<QuizEngine> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: OutlinedButton(onPressed: _fiftyUsed ? null : _useFifty, child: const Text('🎯 50/50')),
+                          child: OutlinedButton(onPressed: _fiftyUsed ? null : _useFifty, child: const Text('50/50')),
                         ),
                         const SizedBox(width: 10),
                         Expanded(

@@ -1,54 +1,64 @@
 import 'package:flutter/material.dart';
 
-/// Design tokens. Dark, high-contrast "arena" palette.
+/// SOSIDE KANGE colour tokens — "Nuit de stade".
+///
+/// A near-black, slightly warm base with flat surfaces separated by hairlines,
+/// and only two expressive colours: **Volt** (actions, scores, "you") and
+/// **Braise** (live, heat, alerts). Gold is reserved for rewards.
+/// See docs/CHARTE_GRAPHIQUE.md.
 abstract final class AppColors {
-  static const background = Color(0xFF0A0A12);
-  static const surface = Color(0xFF14141F);
-  static const surfaceHigh = Color(0xFF1D1D2C);
-  static const border = Color(0xFF2A2A3D);
+  // ---------------------------------------------------------------- neutrals
+  static const ink = Color(0xFF0D0E10);
+  static const surface = Color(0xFF15171A);
+  static const surfaceHigh = Color(0xFF1C1F23);
+  static const surfaceHigher = Color(0xFF24272C);
+  static const line = Color(0xFF2A2D32);
+  static const lineStrong = Color(0xFF3A3E45);
 
-  static const primary = Color(0xFF7C5CFF);
-  static const secondary = Color(0xFF22D3EE);
-  static const accent = Color(0xFFFF4D8D);
-  static const success = Color(0xFF22C55E);
-  static const warning = Color(0xFFFBBF24);
-  static const danger = Color(0xFFEF4444);
-  static const gold = Color(0xFFFFC94D);
+  static const text = Color(0xFFF2F1EC);
+  static const textMuted = Color(0xFFA2A29C);
+  static const textFaint = Color(0xFF6C6D69);
 
-  static const text = Color(0xFFF4F4F8);
-  static const textMuted = Color(0xFF9A9AB0);
-  static const textFaint = Color(0xFF66667A);
+  // ---------------------------------------------------------------- brand
+  /// Signature colour: primary actions, active states, the player's own data.
+  static const volt = Color(0xFFD7FF3A);
+  static const voltDim = Color(0xFF9DBA2A);
 
-  static const primaryGradient = LinearGradient(
-    colors: [Color(0xFF7C5CFF), Color(0xFFB45CFF)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Text and icons placed on [volt].
+  static const onVolt = Color(0xFF0D0E10);
 
-  static const liveGradient = LinearGradient(
-    colors: [Color(0xFFFF4D8D), Color(0xFFFF7A45)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Live, streaks, heat.
+  static const ember = Color(0xFFFF5B2E);
 
-  /// Stable accent per category / player, derived from a seed.
-  static const palette = [
-    Color(0xFF7C5CFF),
-    Color(0xFF22D3EE),
-    Color(0xFFFF4D8D),
-    Color(0xFF22C55E),
-    Color(0xFFFBBF24),
-    Color(0xFFFF7A45),
-    Color(0xFF60A5FA),
-    Color(0xFFE879F9),
-  ];
+  /// Coins, prizes, podiums.
+  static const gold = Color(0xFFF5B53D);
 
-  static Color forSeed(Object seed) => palette[seed.hashCode.abs() % palette.length];
+  // ---------------------------------------------------------------- semantic
+  static const success = Color(0xFF34C77B);
+  static const warning = Color(0xFFF5B53D);
+  static const danger = Color(0xFFF04D4D);
+  static const info = Color(0xFF4EA8FF);
+
+  // ---------------------------------------------------------------- game families
+  static const sky = Color(0xFF4EA8FF);
+  static const lilac = Color(0xFFA88BFF);
+  static const mint = Color(0xFF34C77B);
+  static const sand = Color(0xFFE2C48F);
+  static const rose = Color(0xFFFF6FA8);
+
+  /// Seat colours for multiplayer boards, in seat order.
+  static const players = [volt, ember, sky, lilac, mint, gold, rose, sand];
+
+  /// Stable colour for a name (avatars, chat authors).
+  static Color forSeed(Object seed) => players[seed.hashCode.abs() % players.length];
 
   static Color rarity(String rarity) => switch (rarity.toUpperCase()) {
-        'LEGENDARY' => gold,
-        'EPIC' => const Color(0xFFB45CFF),
-        'RARE' => secondary,
-        _ => textMuted,
-      };
+    'LEGENDARY' => gold,
+    'EPIC' => lilac,
+    'RARE' => sky,
+    _ => textMuted,
+  };
+
+  /// A tinted, very low-contrast fill for icon tiles and tags.
+  static Color tint(Color c, [double amount = 0.14]) => Color.alphaBlend(c.withValues(alpha: amount), surface);
 }

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
 import 'puzzle_logic.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Sudoku 4×4 (default), 6×6 or 9×9 (`size`).
 class SudokuEngine extends StatefulWidget {
@@ -31,21 +31,27 @@ class _SudokuEngineState extends State<SudokuEngine> {
     setState(() => _grid[i] = value);
     if (value != 0 && _sudoku.conflicts(_grid, i, value)) {
       _mistakes++;
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
     } else {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
     if (_sudoku.isSolved(_grid)) {
       _watch.stop();
       final seconds = _watch.elapsed.inSeconds;
-      final par = switch (_n) { 9 => 600, 6 => 180, _ => 60 };
-      widget.run.onFinish(GameOutcome(
-        score: (par * 10 ~/ (seconds + 1) * 10 - _mistakes * 20).clamp(10, 100000),
-        rating: GameOutcome.ratingOf((par / (seconds + 1)).clamp(0, 1) * (1 - _mistakes * 0.1).clamp(0.2, 1)),
-        won: true,
-        summary: 'Résolu en $seconds s',
-        details: ['Erreurs : $_mistakes'],
-      ));
+      final par = switch (_n) {
+        9 => 600,
+        6 => 180,
+        _ => 60,
+      };
+      widget.run.onFinish(
+        GameOutcome(
+          score: (par * 10 ~/ (seconds + 1) * 10 - _mistakes * 20).clamp(10, 100000),
+          rating: GameOutcome.ratingOf((par / (seconds + 1)).clamp(0, 1) * (1 - _mistakes * 0.1).clamp(0.2, 1)),
+          won: true,
+          summary: 'Résolu en $seconds s',
+          details: ['Erreurs : $_mistakes'],
+        ),
+      );
     }
   }
 
@@ -53,7 +59,10 @@ class _SudokuEngineState extends State<SudokuEngine> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GameHud(score: _grid.where((v) => v != 0).length, extra: Text('❌ $_mistakes', style: const TextStyle(fontWeight: FontWeight.w800))),
+        GameHud(
+          score: _grid.where((v) => v != 0).length,
+          extra: Text('$_mistakes', style: const TextStyle(fontWeight: FontWeight.w800)),
+        ),
         Expanded(
           child: EngineBody(
             maxWidth: 480,
@@ -62,7 +71,10 @@ class _SudokuEngineState extends State<SudokuEngine> {
                 AspectRatio(
                   aspectRatio: 1,
                   child: Container(
-                    decoration: BoxDecoration(border: Border.all(color: AppColors.text, width: 2), borderRadius: BorderRadius.circular(6)),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: AppColors.text, width: 2),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
                     child: GridView.builder(
                       physics: const NeverScrollableScrollPhysics(),
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: _n),
@@ -79,12 +91,10 @@ class _SudokuEngineState extends State<SudokuEngine> {
                           child: Container(
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: _selected == i
-                                  ? AppColors.primary.withValues(alpha: 0.35)
-                                  : (fixed ? AppColors.surfaceHigh : AppColors.surface),
+                              color: _selected == i ? AppColors.volt.withValues(alpha: 0.35) : (fixed ? AppColors.surfaceHigh : AppColors.surface),
                               border: Border(
-                                right: BorderSide(color: thickRight ? AppColors.text : AppColors.border, width: thickRight ? 2 : 0.5),
-                                bottom: BorderSide(color: thickBottom ? AppColors.text : AppColors.border, width: thickBottom ? 2 : 0.5),
+                                right: BorderSide(color: thickRight ? AppColors.text : AppColors.line, width: thickRight ? 2 : 0.5),
+                                bottom: BorderSide(color: thickBottom ? AppColors.text : AppColors.line, width: thickBottom ? 2 : 0.5),
                               ),
                             ),
                             child: Text(
@@ -92,7 +102,7 @@ class _SudokuEngineState extends State<SudokuEngine> {
                               style: TextStyle(
                                 fontSize: _n == 9 ? 20 : 28,
                                 fontWeight: fixed ? FontWeight.w900 : FontWeight.w600,
-                                color: conflict ? AppColors.danger : (fixed ? AppColors.text : AppColors.secondary),
+                                color: conflict ? AppColors.danger : (fixed ? AppColors.text : AppColors.sky),
                               ),
                             ),
                           ),

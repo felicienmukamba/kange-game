@@ -32,18 +32,8 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<UserProfile> register({
-    required String username,
-    required String email,
-    required String password,
-    required UserRole role,
-  }) async {
-    final json = await _api.postJson('/auth/register', body: {
-      'username': username.trim(),
-      'email': email.trim(),
-      'password': password,
-      'role': role.apiName,
-    });
+  Future<UserProfile> register({required String username, required String email, required String password, required UserRole role}) async {
+    final json = await _api.postJson('/auth/register', body: {'username': username.trim(), 'email': email.trim(), 'password': password, 'role': role.apiName});
     return _store(json);
   }
 

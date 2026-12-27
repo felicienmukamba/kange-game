@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../engine/game_run.dart';
 import 'arcade_host.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Stack tower: a block slides back and forth; tap to drop it. The overhang is
 /// cut off; miss completely and the tower is done. Perfect drops keep the width.
@@ -18,7 +19,7 @@ class StackGame extends ArcadeGame {
   static const blockH = 28.0;
 
   @override
-  String get title => 'Tour infinie 🏗️';
+  String get title => 'Tour infinie';
 
   @override
   String get help => 'Touche pour poser le bloc. Aligne-le parfaitement !';
@@ -64,9 +65,9 @@ class StackGame extends ArcadeGame {
     if ((placed.width - top.width).abs() < 6) {
       placed = Rect.fromLTWH(top.left, top.top - blockH, top.width, blockH);
       perfects++;
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
     } else {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
     blocks.add(placed);
     _width = placed.width;
@@ -84,7 +85,7 @@ class StackGame extends ArcadeGame {
     canvas.save();
     canvas.translate(0, _camera);
     for (var i = 0; i < blocks.length; i++) {
-      final color = AppColors.palette[i % AppColors.palette.length];
+      final color = AppColors.players[i % AppColors.players.length];
       canvas.drawRRect(RRect.fromRectAndRadius(blocks[i], const Radius.circular(4)), Paint()..color = color);
     }
     if (!over && blocks.isNotEmpty) {
@@ -99,10 +100,10 @@ class StackGame extends ArcadeGame {
 
   @override
   GameOutcome outcome() => GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(score / 30),
-        won: score >= 20,
-        summary: 'Tour de $score étages',
-        details: ['Poses parfaites : $perfects'],
-      );
+    score: score,
+    rating: GameOutcome.ratingOf(score / 30),
+    won: score >= 20,
+    summary: 'Tour de $score étages',
+    details: ['Poses parfaites : $perfects'],
+  );
 }

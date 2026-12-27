@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../engine/game_run.dart';
 import 'arcade_host.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Drag the player left / right.
 /// * default — dodge falling objects, survive as long as possible (`time`: survive that long),
@@ -34,10 +35,10 @@ class DodgeGame extends ArcadeGame {
 
   @override
   String get title => switch (variant) {
-        'collect' => 'Attrape tout 🪙',
-        'virus' => 'Mode virus 🦠',
-        _ => surviveSeconds == null ? 'Esquive ☄️' : 'Survis ${surviveSeconds}s ⏱️',
-      };
+    'collect' => 'Attrape tout',
+    'virus' => 'Mode virus',
+    _ => surviveSeconds == null ? 'Esquive' : 'Survis ${surviveSeconds}s',
+  };
 
   @override
   String get help => collect ? 'Glisse pour attraper les bons objets, évite les mauvais. 3 vies.' : 'Glisse pour esquiver. Un seul contact et c\'est fini !';
@@ -85,10 +86,10 @@ class DodgeGame extends ArcadeGame {
         if (d.good) {
           caught++;
           score += 10;
-          HapticFeedback.selectionClick();
+          Haptics.selectionClick();
         } else if (collect) {
           lives--;
-          HapticFeedback.heavyImpact();
+          Haptics.heavyImpact();
           if (lives <= 0) over = true;
         } else {
           over = true;
@@ -114,12 +115,7 @@ class DodgeGame extends ArcadeGame {
   @override
   GameOutcome outcome() {
     if (collect) {
-      return GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(caught / 40),
-        won: lives > 0,
-        summary: '$caught objets attrapés',
-      );
+      return GameOutcome(score: score, rating: GameOutcome.ratingOf(caught / 40), won: lives > 0, summary: '$caught objets attrapés');
     }
     final seconds = elapsed.toStringAsFixed(1);
     final goal = surviveSeconds;
@@ -127,7 +123,7 @@ class DodgeGame extends ArcadeGame {
       score: score,
       rating: GameOutcome.ratingOf(elapsed / (goal ?? 60)),
       won: goal != null ? elapsed >= goal : elapsed >= 45,
-      summary: goal != null && elapsed >= goal ? 'Survécu $goal s ! 🏆' : 'Survécu $seconds s',
+      summary: goal != null && elapsed >= goal ? 'Survécu $goal s !' : 'Survécu $seconds s',
     );
   }
 

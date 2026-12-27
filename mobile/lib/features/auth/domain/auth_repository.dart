@@ -7,12 +7,7 @@ abstract interface class AuthRepository {
 
   Future<UserProfile> login({required String username, required String password});
 
-  Future<UserProfile> register({
-    required String username,
-    required String email,
-    required String password,
-    required UserRole role,
-  });
+  Future<UserProfile> register({required String username, required String email, required String password, required UserRole role});
 
   Future<void> logout();
 

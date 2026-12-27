@@ -27,13 +27,7 @@ class GameOutcome {
 /// Everything a solo engine needs to run one game.
 @immutable
 class GameRun {
-  const GameRun({
-    required this.game,
-    required this.seed,
-    required this.content,
-    required this.onFinish,
-    this.isRace = false,
-  });
+  const GameRun({required this.game, required this.seed, required this.content, required this.onFinish, this.isRace = false});
 
   final GameDefinition game;
 

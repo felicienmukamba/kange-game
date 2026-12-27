@@ -7,6 +7,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../engine/game_run.dart';
 import 'arcade_host.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Classic snake on an 18-column grid. Swipe or arrow keys to turn.
 class SnakeGame extends ArcadeGame {
@@ -26,10 +27,10 @@ class SnakeGame extends ArcadeGame {
   bool _initialised = false;
 
   @override
-  String get title => 'Snake 🐍';
+  String get title => 'Snake';
 
   @override
-  String get help => 'Glisse (ou flèches) pour tourner. Mange les 🍎, évite ta queue et les murs.';
+  String get help => 'Glisse (ou flèches) pour tourner. Mange les pommes, évite ta queue et les murs.';
 
   double get cell => size.width / cols;
 
@@ -91,7 +92,7 @@ class SnakeGame extends ArcadeGame {
     body.insert(0, head);
     if (head == food) {
       score++;
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
       _placeFood();
     } else {
       body.removeLast();
@@ -111,21 +112,13 @@ class SnakeGame extends ArcadeGame {
     sprites.draw(canvas, '🍎', Offset((food.x + 0.5) * c, (food.y + 0.5) * c), c * 0.9);
     for (var i = 0; i < body.length; i++) {
       final p = body[i];
-      final color = Color.lerp(AppColors.success, AppColors.secondary, i / max(1, body.length))!;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(Rect.fromLTWH(p.x * c + 1, p.y * c + 1, c - 2, c - 2), Radius.circular(c * 0.3)),
-        Paint()..color = color,
-      );
+      final color = Color.lerp(AppColors.success, AppColors.sky, i / max(1, body.length))!;
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(p.x * c + 1, p.y * c + 1, c - 2, c - 2), Radius.circular(c * 0.3)), Paint()..color = color);
     }
   }
 
   @override
-  GameOutcome outcome() => GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(score / 30),
-        won: score >= 20,
-        summary: 'Longueur ${score + 3} · $score 🍎',
-      );
+  GameOutcome outcome() => GameOutcome(score: score, rating: GameOutcome.ratingOf(score / 30), won: score >= 20, summary: 'Longueur ${score + 3} · $score');
 
   @override
   void dispose() {

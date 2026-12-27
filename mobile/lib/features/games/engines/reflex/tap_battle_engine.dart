@@ -1,12 +1,13 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Spam-tap: as many taps as possible in 10 s.
 /// `target`: reach that many taps as fast as possible instead.
@@ -37,7 +38,7 @@ class _TapBattleEngineState extends State<TapBattleEngine> {
       _started = true;
       _watch.start();
     }
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() {
       _taps++;
       if (_panic) _pos = Alignment(_rnd.nextDouble() * 1.6 - 0.8, _rnd.nextDouble() * 1.6 - 0.8);
@@ -52,20 +53,19 @@ class _TapBattleEngineState extends State<TapBattleEngine> {
     final seconds = max(_watch.elapsedMilliseconds, 1) / 1000;
     if (_target != null) {
       final reached = _taps >= _target;
-      widget.run.onFinish(GameOutcome(
-        score: reached ? (100000 / seconds).round() : _taps,
-        rating: GameOutcome.ratingOf(reached ? 12 / seconds : _taps / _target / 2),
-        won: reached,
-        summary: reached ? '$_target taps en ${seconds.toStringAsFixed(2)} s' : 'Seulement $_taps taps',
-      ));
+      widget.run.onFinish(
+        GameOutcome(
+          score: reached ? (100000 / seconds).round() : _taps,
+          rating: GameOutcome.ratingOf(reached ? 12 / seconds : _taps / _target / 2),
+          won: reached,
+          summary: reached ? '$_target taps en ${seconds.toStringAsFixed(2)} s' : 'Seulement $_taps taps',
+        ),
+      );
     } else {
       final cps = _taps / _limit.inSeconds;
-      widget.run.onFinish(GameOutcome(
-        score: _taps,
-        rating: GameOutcome.ratingOf(cps / 9),
-        won: cps >= 7,
-        summary: '$_taps taps · ${cps.toStringAsFixed(1)} par seconde',
-      ));
+      widget.run.onFinish(
+        GameOutcome(score: _taps, rating: GameOutcome.ratingOf(cps / 9), won: cps >= 7, summary: '$_taps taps · ${cps.toStringAsFixed(1)} par seconde'),
+      );
     }
   }
 
@@ -90,11 +90,11 @@ class _TapBattleEngineState extends State<TapBattleEngine> {
                 height: 190,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  gradient: AppColors.liveGradient,
+                  color: AppColors.ember,
                   shape: BoxShape.circle,
-                  boxShadow: [BoxShadow(color: AppColors.accent.withValues(alpha: 0.5), blurRadius: 40)],
+                  boxShadow: [BoxShadow(color: AppColors.ember.withValues(alpha: 0.35), blurRadius: 36)],
                 ),
-                child: Text('$_taps', style: const TextStyle(fontSize: 56, fontWeight: FontWeight.w900)),
+                child: Text('$_taps', style: AppType.number(58, color: Colors.white)),
               ),
             ),
           ),

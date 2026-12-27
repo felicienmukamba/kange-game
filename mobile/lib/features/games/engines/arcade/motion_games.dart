@@ -9,6 +9,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../engine/game_run.dart';
 import 'arcade_host.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Listens to the accelerometer when the device has one. Desktop / web without
 /// motion sensors simply never emit, and games fall back to touch or keys.
@@ -61,10 +62,10 @@ class TiltGame extends ArcadeGame with AccelerometerInput {
   double? get timeLimit => 45;
 
   @override
-  String get title => 'Inclinaison 📱';
+  String get title => 'Inclinaison';
 
   @override
-  String get help => 'Penche ton téléphone pour guider la bille vers les ⭐ (ou glisse le doigt).';
+  String get help => 'Penche ton téléphone pour guider la bille vers les étoiles (ou glisse le doigt).';
 
   @override
   void layout(Size newSize) {
@@ -109,7 +110,7 @@ class TiltGame extends ArcadeGame with AccelerometerInput {
     }
     if ((ball - star).distance < radius + 16) {
       score++;
-      HapticFeedback.lightImpact();
+      Haptics.lightImpact();
       _moveStar();
     }
   }
@@ -117,17 +118,17 @@ class TiltGame extends ArcadeGame with AccelerometerInput {
   @override
   void paint(Canvas canvas, Size size) {
     sprites.draw(canvas, '⭐', star, 34);
-    canvas.drawCircle(ball, radius, Paint()..color = AppColors.secondary);
+    canvas.drawCircle(ball, radius, Paint()..color = AppColors.sky);
     canvas.drawCircle(ball - const Offset(6, 6), radius * 0.3, Paint()..color = Colors.white.withValues(alpha: 0.6));
   }
 
   @override
   GameOutcome outcome() => GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(score / 15),
-        won: score >= 10,
-        summary: '$score étoile${score > 1 ? 's' : ''} attrapée${score > 1 ? 's' : ''}',
-      );
+    score: score,
+    rating: GameOutcome.ratingOf(score / 15),
+    won: score >= 10,
+    summary: '$score étoile${score > 1 ? 's' : ''} attrapée${score > 1 ? 's' : ''}',
+  );
 
   @override
   void dispose() {
@@ -150,7 +151,7 @@ class ShakeGame extends ArcadeGame with AccelerometerInput {
   double? get timeLimit => 10;
 
   @override
-  String get title => 'Secoue ton téléphone 📳';
+  String get title => 'Secoue ton téléphone';
 
   @override
   String get help => 'Secoue le plus fort possible pendant 10 secondes ! (ou tape l\'écran)';
@@ -174,7 +175,7 @@ class ShakeGame extends ArcadeGame with AccelerometerInput {
     if (hasSensor) return;
     score++;
     _energy = 1;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
   }
 
   @override
@@ -184,17 +185,12 @@ class ShakeGame extends ArcadeGame with AccelerometerInput {
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
     final wobble = sin(elapsed * 60) * 14 * _energy;
-    canvas.drawCircle(c, 90 + 20 * _energy, Paint()..color = AppColors.accent.withValues(alpha: 0.15 + 0.3 * _energy));
+    canvas.drawCircle(c, 90 + 20 * _energy, Paint()..color = AppColors.ember.withValues(alpha: 0.15 + 0.3 * _energy));
     sprites.draw(canvas, '📱', c + Offset(wobble, 0), 90);
   }
 
   @override
-  GameOutcome outcome() => GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(score / 40),
-        won: score >= 30,
-        summary: '$score secousses en 10 s',
-      );
+  GameOutcome outcome() => GameOutcome(score: score, rating: GameOutcome.ratingOf(score / 40), won: score >= 30, summary: '$score secousses en 10 s');
 
   @override
   void dispose() {

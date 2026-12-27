@@ -3,19 +3,17 @@ import 'package:equatable/equatable.dart';
 import '../../../core/utils/json.dart';
 
 enum UserRole {
-  player('Joueur', '🎮'),
-  streamer('Streamer', '📺'),
-  creator('Créateur', '🛠️'),
-  moderator('Modérateur', '🛡️'),
-  admin('Admin', '👑');
+  player('Joueur'),
+  streamer('Streamer'),
+  creator('Créateur'),
+  moderator('Modérateur'),
+  admin('Admin');
 
-  const UserRole(this.label, this.emoji);
+  const UserRole(this.label);
 
   final String label;
-  final String emoji;
 
-  static UserRole parse(String value) =>
-      UserRole.values.firstWhere((r) => r.name.toUpperCase() == value.toUpperCase(), orElse: () => UserRole.player);
+  static UserRole parse(String value) => UserRole.values.firstWhere((r) => r.name.toUpperCase() == value.toUpperCase(), orElse: () => UserRole.player);
 
   String get apiName => name.toUpperCase();
 
@@ -43,20 +41,20 @@ class UserProfile extends Equatable {
   });
 
   factory UserProfile.fromJson(Json j) => UserProfile(
-        id: j.integer('id'),
-        username: j.str('username'),
-        email: j.str('email'),
-        role: UserRole.parse(j.str('role', 'PLAYER')),
-        avatar: j.strOrNull('avatar'),
-        bio: j.strOrNull('bio'),
-        level: j.integer('level', 1),
-        xp: j.integer('xp'),
-        coins: j.integer('coins'),
-        reputation: j.integer('reputation'),
-        gamesPlayed: j.integer('gamesPlayed'),
-        wins: j.integer('wins'),
-        dailyStreak: j.integer('dailyStreak'),
-      );
+    id: j.integer('id'),
+    username: j.str('username'),
+    email: j.str('email'),
+    role: UserRole.parse(j.str('role', 'PLAYER')),
+    avatar: j.strOrNull('avatar'),
+    bio: j.strOrNull('bio'),
+    level: j.integer('level', 1),
+    xp: j.integer('xp'),
+    coins: j.integer('coins'),
+    reputation: j.integer('reputation'),
+    gamesPlayed: j.integer('gamesPlayed'),
+    wins: j.integer('wins'),
+    dailyStreak: j.integer('dailyStreak'),
+  );
 
   static const xpPerLevel = 1000;
 
@@ -82,22 +80,21 @@ class UserProfile extends Equatable {
   double get winRate => gamesPlayed == 0 ? 0 : wins / gamesPlayed;
 
   UserProfile copyWith({String? avatar, String? bio, int? coins, int? xp, int? level}) => UserProfile(
-        id: id,
-        username: username,
-        email: email,
-        role: role,
-        avatar: avatar ?? this.avatar,
-        bio: bio ?? this.bio,
-        level: level ?? this.level,
-        xp: xp ?? this.xp,
-        coins: coins ?? this.coins,
-        reputation: reputation,
-        gamesPlayed: gamesPlayed,
-        wins: wins,
-        dailyStreak: dailyStreak,
-      );
+    id: id,
+    username: username,
+    email: email,
+    role: role,
+    avatar: avatar ?? this.avatar,
+    bio: bio ?? this.bio,
+    level: level ?? this.level,
+    xp: xp ?? this.xp,
+    coins: coins ?? this.coins,
+    reputation: reputation,
+    gamesPlayed: gamesPlayed,
+    wins: wins,
+    dailyStreak: dailyStreak,
+  );
 
   @override
-  List<Object?> get props =>
-      [id, username, email, role, avatar, bio, level, xp, coins, reputation, gamesPlayed, wins, dailyStreak];
+  List<Object?> get props => [id, username, email, role, avatar, bio, level, xp, coins, reputation, gamesPlayed, wins, dailyStreak];
 }

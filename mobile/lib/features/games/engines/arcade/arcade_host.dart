@@ -5,6 +5,9 @@ import '../../../../core/theme/app_colors.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
 
+export 'sprites.dart';
+import '../../../../core/services/haptics.dart';
+
 /// A real-time game simulated in [tick] and drawn in [paint].
 ///
 /// The host repaints only the canvas (via [CustomPaint.painter]'s `repaint`)
@@ -81,7 +84,7 @@ class _ArcadeHostState extends State<ArcadeHost> with SingleTickerProviderStateM
     if (_game.over && !_reported) {
       _reported = true;
       _game.stop();
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       Future<void>.delayed(const Duration(milliseconds: 500), () {
         if (mounted) widget.run.onFinish(_game.outcome());
       });
@@ -144,10 +147,7 @@ class _ArcadeHostState extends State<ArcadeHost> with SingleTickerProviderStateM
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(20),
                       child: RepaintBoundary(
-                        child: CustomPaint(
-                          size: box.biggest,
-                          painter: _ArcadePainter(_game, widget.background),
-                        ),
+                        child: CustomPaint(size: box.biggest, painter: _ArcadePainter(_game, widget.background)),
                       ),
                     ),
                   );
@@ -174,7 +174,10 @@ class _ArcadePainter extends CustomPainter {
     if (game.over) {
       canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black.withValues(alpha: 0.45));
       final tp = TextPainter(
-        text: const TextSpan(text: 'TERMINÉ', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white)),
+        text: const TextSpan(
+          text: 'TERMINÉ',
+          style: TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, size.center(Offset.zero) - Offset(tp.width / 2, tp.height / 2));
@@ -184,25 +187,4 @@ class _ArcadePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ArcadePainter old) => false;
-}
-
-/// Caches laid-out emoji glyphs; drawing text every frame is the main arcade cost.
-class EmojiSprites {
-  final Map<String, TextPainter> _cache = {};
-
-  void draw(Canvas canvas, String emoji, Offset center, double size) {
-    final key = '$emoji@${size.round()}';
-    final tp = _cache.putIfAbsent(
-      key,
-      () => TextPainter(text: TextSpan(text: emoji, style: TextStyle(fontSize: size)), textDirection: TextDirection.ltr)..layout(),
-    );
-    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
-  }
-
-  void dispose() {
-    for (final tp in _cache.values) {
-      tp.dispose();
-    }
-    _cache.clear();
-  }
 }

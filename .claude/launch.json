@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rewify-web",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5555",
+        "--directory",
+        "mobile/build/web"
+      ],
+      "port": 5555
+    },
+    {
+      "name": "rewify-web-profile",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5557",
+        "--directory",
+        "mobile/build/web_profile"
+      ],
+      "port": 5557
+    }
+  ]
+}

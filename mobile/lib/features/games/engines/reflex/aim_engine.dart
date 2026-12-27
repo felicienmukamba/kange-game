@@ -2,12 +2,12 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Tap the targets before they vanish; avoid the bombs. 30 seconds.
 /// Variants: `moving` (targets drift), `penalty` (⚽ in goal corners).
@@ -21,8 +21,7 @@ class AimEngine extends StatefulWidget {
 }
 
 class _AimEngineState extends State<AimEngine> with SingleTickerProviderStateMixin {
-  late final _AimLoop _loop = _AimLoop(widget.run.random(), widget.run.game.cfgStr('variant'), widget.run.timeLimit(30))
-    ..onEnd = _finish;
+  late final _AimLoop _loop = _AimLoop(widget.run.random(), widget.run.game.cfgStr('variant'), widget.run.timeLimit(30))..onEnd = _finish;
   bool _ready = false;
 
   @override
@@ -38,21 +37,23 @@ class _AimEngineState extends State<AimEngine> with SingleTickerProviderStateMix
   }
 
   void _finish() {
-    widget.run.onFinish(GameOutcome(
-      score: _loop.score,
-      rating: GameOutcome.ratingOf(_loop.score / 300),
-      won: _loop.hits >= 25,
-      summary: '${_loop.hits} cibles touchées',
-      details: ['Bombes : ${_loop.bombs}', 'Ratées : ${_loop.missed}'],
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        score: _loop.score,
+        rating: GameOutcome.ratingOf(_loop.score / 300),
+        won: _loop.hits >= 25,
+        summary: '${_loop.hits} cibles touchées',
+        details: ['Bombes : ${_loop.bombs}', 'Ratées : ${_loop.missed}'],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     if (!_ready) {
       return ReadyCountdown(
-        title: 'Touche les cibles 🎯',
-        subtitle: 'Évite les bombes 💣',
+        title: 'Touche les cibles',
+        subtitle: 'Évite les bombes',
         onDone: () {
           setState(() => _ready = true);
           _loop.start();
@@ -171,11 +172,11 @@ class _AimLoop extends GameLoop {
         if (t.bomb) {
           bombs++;
           score = max(0, score - 15);
-          HapticFeedback.heavyImpact();
+          Haptics.heavyImpact();
         } else {
           hits++;
           score += 10;
-          HapticFeedback.lightImpact();
+          Haptics.lightImpact();
         }
         notifyListeners();
         return;
@@ -219,7 +220,10 @@ class _AimPainter extends CustomPainter {
   void _emoji(Canvas canvas, String e, Offset at, double opacity) {
     final tp = _cache.putIfAbsent(
       e,
-      () => TextPainter(text: TextSpan(text: e, style: const TextStyle(fontSize: 30)), textDirection: TextDirection.ltr)..layout(),
+      () => TextPainter(
+        text: TextSpan(text: e, style: const TextStyle(fontSize: 30)),
+        textDirection: TextDirection.ltr,
+      )..layout(),
     );
     tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
   }

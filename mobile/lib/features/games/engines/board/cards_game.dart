@@ -1,11 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/json.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../../multiplayer/domain/lockstep.dart';
 import 'board_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Cards are two-character codes: colour (R, G, B, Y or W for wild) + value
 /// (0-9, `+` draw two, `S` skip, `I` reverse, `W` joker, `4` wild draw four).
@@ -61,13 +64,13 @@ class CardsGame extends LockstepGame<CardsState> {
   bool get supportsBots => true;
 
   static List<String> buildDeck() => [
-        for (final c in colors) ...[
-          '${c}0',
-          for (var v = 1; v <= 9; v++) ...['$c$v', '$c$v'],
-          for (final a in ['+', 'S', 'I']) ...['$c$a', '$c$a'],
-        ],
-        for (var i = 0; i < 4; i++) ...['WW', 'W4'],
-      ];
+    for (final c in colors) ...[
+      '${c}0',
+      for (var v = 1; v <= 9; v++) ...['$c$v', '$c$v'],
+      for (final a in ['+', 'S', 'I']) ...['$c$a', '$c$a'],
+    ],
+    for (var i = 0; i < 4; i++) ...['WW', 'W4'],
+  ];
 
   @override
   CardsState initial(List<String> players, int seed) {
@@ -111,7 +114,10 @@ class CardsGame extends LockstepGame<CardsState> {
       if (idx < 0 || s.players.length <= 1) return s;
       // The leaver's cards go under the draw pile; if only one player remains they win.
       final players = List.of(s.players)..removeAt(idx);
-      final hands = [for (var i = 0; i < s.hands.length; i++) if (i != idx) s.hands[i]];
+      final hands = [
+        for (var i = 0; i < s.hands.length; i++)
+          if (i != idx) s.hands[i],
+      ];
       final pile = [...s.hands[idx], ...s.drawPile];
       var turn = s.turn > idx ? s.turn - 1 : s.turn;
       turn %= players.length;
@@ -145,7 +151,7 @@ class CardsGame extends LockstepGame<CardsState> {
         final chosen = a.data.str('color');
         final color = card[0] == 'W' ? (colors.contains(chosen) ? chosen : 'R') : card[0];
         var next = _copy(s, hands: hands, discard: [...s.discard, card], color: color, hasDrawn: false, log: '${a.sender} joue ${cardLabel(card)}');
-        if (hand.isEmpty) return _copy(next, winner: a.sender, log: '🏆 ${a.sender} n\'a plus de cartes !');
+        if (hand.isEmpty) return _copy(next, winner: a.sender, log: '${a.sender} n\'a plus de cartes !');
         final twoPlayers = s.players.length == 2;
         switch (card[1]) {
           case '+' || '4':
@@ -176,30 +182,29 @@ class CardsGame extends LockstepGame<CardsState> {
     int? reshuffles,
     String? winner,
     String? log,
-  }) =>
-      CardsState(
-        players: s.players,
-        hands: hands ?? s.hands,
-        drawPile: drawPile ?? s.drawPile,
-        discard: discard ?? s.discard,
-        color: color ?? s.color,
-        seed: s.seed,
-        turn: turn ?? s.turn,
-        direction: direction ?? s.direction,
-        hasDrawn: hasDrawn ?? s.hasDrawn,
-        reshuffles: reshuffles ?? s.reshuffles,
-        winner: winner ?? s.winner,
-        log: log ?? s.log,
-      );
+  }) => CardsState(
+    players: s.players,
+    hands: hands ?? s.hands,
+    drawPile: drawPile ?? s.drawPile,
+    discard: discard ?? s.discard,
+    color: color ?? s.color,
+    seed: s.seed,
+    turn: turn ?? s.turn,
+    direction: direction ?? s.direction,
+    hasDrawn: hasDrawn ?? s.hasDrawn,
+    reshuffles: reshuffles ?? s.reshuffles,
+    winner: winner ?? s.winner,
+    log: log ?? s.log,
+  );
 
   static String cardLabel(String card) => switch (card[1]) {
-        '+' => '+2',
-        'S' => '⊘',
-        'I' => '⇄',
-        'W' => '🌈',
-        '4' => '+4',
-        final v => v,
-      };
+    '+' => '+2',
+    'S' => '⊘',
+    'I' => '⇄',
+    'W' => '🌈',
+    '4' => '+4',
+    final v => v,
+  };
 
   @override
   bool isFinished(CardsState s) => s.over;
@@ -207,10 +212,7 @@ class CardsGame extends LockstepGame<CardsState> {
   @override
   Map<String, int> scores(CardsState s) {
     final others = s.hands.fold<int>(0, (a, h) => a + h.length);
-    return {
-      for (var i = 0; i < s.players.length; i++)
-        s.players[i]: s.players[i] == s.winner ? 30 + others : (20 - s.hands[i].length).clamp(0, 20),
-    };
+    return {for (var i = 0; i < s.players.length; i++) s.players[i]: s.players[i] == s.winner ? 30 + others : (20 - s.hands[i].length).clamp(0, 20)};
   }
 
   @override
@@ -239,12 +241,12 @@ class CardsGame extends LockstepGame<CardsState> {
 }
 
 Color cardColor(String c) => switch (c) {
-      'R' => AppColors.danger,
-      'G' => AppColors.success,
-      'B' => const Color(0xFF3B82F6),
-      'Y' => AppColors.warning,
-      _ => const Color(0xFF27272A),
-    };
+  'R' => AppColors.danger,
+  'G' => AppColors.success,
+  'B' => const Color(0xFF3B82F6),
+  'Y' => AppColors.warning,
+  _ => const Color(0xFF27272A),
+};
 
 class PlayingCard extends StatelessWidget {
   const PlayingCard({super.key, required this.card, this.width = 64, this.highlight = false, this.dimmed = false});
@@ -269,7 +271,10 @@ class PlayingCard extends StatelessWidget {
           border: Border.all(color: highlight ? Colors.white : Colors.black26, width: highlight ? 3 : 1),
           boxShadow: highlight ? [BoxShadow(color: Colors.white.withValues(alpha: 0.5), blurRadius: 10)] : null,
         ),
-        child: Text(CardsGame.cardLabel(card), style: TextStyle(fontSize: width * 0.42, fontWeight: FontWeight.w900, color: Colors.white)),
+        child: Text(
+          CardsGame.cardLabel(card),
+          style: TextStyle(fontSize: width * 0.42, fontWeight: FontWeight.w900, color: Colors.white),
+        ),
       ),
     );
   }
@@ -317,7 +322,7 @@ class _CardsViewState extends State<_CardsView> {
       if (picked == null) return;
       color = picked;
     }
-    HapticFeedback.selectionClick();
+    unawaited(Haptics.selectionClick());
     widget.view.send('play', {'card': card, 'color': color});
   }
 
@@ -347,7 +352,7 @@ class _CardsViewState extends State<_CardsView> {
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == s.turn ? AppColors.primary.withValues(alpha: 0.25) : AppColors.surface,
+                      color: i == s.turn ? AppColors.volt.withValues(alpha: 0.25) : AppColors.surface,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text('${s.players[i]} · 🂠 ${s.hands[i].length}', style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -368,8 +373,12 @@ class _CardsViewState extends State<_CardsView> {
                         width: 70,
                         height: 100,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(12)),
-                        child: Text('${s.drawPile.length}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceHigher,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.lineStrong),
+                        ),
+                        child: Text('${s.drawPile.length}', style: AppType.number(22)),
                       ),
                       const SizedBox(height: 4),
                       const Text('Pioche', style: TextStyle(color: AppColors.textMuted)),
@@ -413,7 +422,7 @@ class _CardsViewState extends State<_CardsView> {
                 final card = hand[i];
                 final ok = canPlay && s.playable(card);
                 return GestureDetector(
-                  onTap: ok ? () => _play(card) : null,
+                  onTap: ok ? () => unawaited(_play(card)) : null,
                   child: PlayingCard(card: card, highlight: ok, dimmed: canPlay && !ok),
                 );
               },
@@ -423,9 +432,13 @@ class _CardsViewState extends State<_CardsView> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
             child: Row(
               children: [
-                Expanded(child: OutlinedButton(onPressed: canPlay && !s.hasDrawn ? () => view.send('draw') : null, child: const Text('🂠 Piocher'))),
+                Expanded(
+                  child: OutlinedButton(onPressed: canPlay && !s.hasDrawn ? () => view.send('draw') : null, child: const Text('🂠 Piocher')),
+                ),
                 const SizedBox(width: 10),
-                Expanded(child: OutlinedButton(onPressed: canPlay && s.hasDrawn ? () => view.send('pass') : null, child: const Text('⏭️ Passer'))),
+                Expanded(
+                  child: OutlinedButton(onPressed: canPlay && s.hasDrawn ? () => view.send('pass') : null, child: const Text('⏭️ Passer')),
+                ),
               ],
             ),
           ),

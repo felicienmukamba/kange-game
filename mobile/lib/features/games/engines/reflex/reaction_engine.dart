@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Reaction time: wait for green (or the 🔔 for `sound` / `buzzer`), then tap.
 /// Five attempts; tapping too early costs a 1 s penalty. Rating: 200 ms = 100, 600 ms = 0.
@@ -60,14 +61,14 @@ class _ReactionEngineState extends State<ReactionEngine> {
     switch (_phase) {
       case _Phase.waiting:
         _timer?.cancel();
-        HapticFeedback.heavyImpact();
+        Haptics.heavyImpact();
         setState(() {
           _phase = _Phase.early;
           _times.add(_penaltyMs);
         });
       case _Phase.go:
         _watch.stop();
-        HapticFeedback.lightImpact();
+        Haptics.lightImpact();
         setState(() {
           _phase = _Phase.result;
           _times.add(_watch.elapsedMilliseconds);
@@ -85,22 +86,24 @@ class _ReactionEngineState extends State<ReactionEngine> {
   void _finish() {
     final avg = _times.reduce((a, b) => a + b) ~/ _times.length;
     final best = _times.reduce((a, b) => a < b ? a : b);
-    widget.run.onFinish(GameOutcome(
-      // Lower is better for reaction time; the score is inverted so higher wins in races.
-      score: (1000 - avg).clamp(0, 1000),
-      rating: GameOutcome.ratingOf((600 - avg) / 400),
-      won: avg < 300,
-      summary: 'Moyenne : $avg ms',
-      details: ['Meilleur : $best ms', 'Essais : ${_times.join(' · ')} ms'],
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        // Lower is better for reaction time; the score is inverted so higher wins in races.
+        score: (1000 - avg).clamp(0, 1000),
+        rating: GameOutcome.ratingOf((600 - avg) / 400),
+        won: avg < 300,
+        summary: 'Moyenne : $avg ms',
+        details: ['Meilleur : $best ms', 'Essais : ${_times.join(' · ')} ms'],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final (color, title, subtitle) = switch (_phase) {
-      _Phase.waiting => (AppColors.danger, 'Attends…', _variant == 'sound' || _variant == 'buzzer' ? 'Tape au 🔔' : 'Tape quand ça devient VERT'),
-      _Phase.go => (AppColors.success, _variant == 'sound' || _variant == 'buzzer' ? '🔔 MAINTENANT !' : 'TAPE !', ''),
-      _Phase.result => (AppColors.primary, '${_times.last} ms', _times.length >= _attempts ? 'Touche pour voir le résultat' : 'Touche pour continuer'),
+      _Phase.waiting => (AppColors.danger, 'Attends…', _variant == 'sound' || _variant == 'buzzer' ? 'Tape au' : 'Tape quand ça devient VERT'),
+      _Phase.go => (AppColors.success, _variant == 'sound' || _variant == 'buzzer' ? 'MAINTENANT !' : 'TAPE !', ''),
+      _Phase.result => (AppColors.volt, '${_times.last} ms', _times.length >= _attempts ? 'Touche pour voir le résultat' : 'Touche pour continuer'),
       _Phase.early => (AppColors.warning, 'Trop tôt ! +1 s', 'Touche pour réessayer'),
     };
     return Column(

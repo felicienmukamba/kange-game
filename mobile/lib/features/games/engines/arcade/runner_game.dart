@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../engine/game_run.dart';
 import 'arcade_host.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Endless runner: tap to jump (double jump allowed) over obstacles; it speeds up.
 class RunnerGame extends ArcadeGame {
@@ -26,7 +27,7 @@ class RunnerGame extends ArcadeGame {
   double get ground => size.height - 60;
 
   @override
-  String get title => 'Runner 🏃';
+  String get title => 'Runner';
 
   @override
   String get help => 'Touche pour sauter (double saut possible). Évite les obstacles !';
@@ -36,7 +37,7 @@ class RunnerGame extends ArcadeGame {
     if (jumps >= 2) return;
     vy = jumpSpeed * (jumps == 0 ? 1 : 0.85);
     jumps++;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
   }
 
   @override
@@ -80,7 +81,7 @@ class RunnerGame extends ArcadeGame {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Rect.fromLTWH(0, ground, size.width, size.height - ground), Paint()..color = AppColors.surfaceHigh);
-    final stripe = Paint()..color = AppColors.border;
+    final stripe = Paint()..color = AppColors.line;
     final offset = distance % 40;
     for (var x = -offset; x < size.width; x += 40) {
       canvas.drawRect(Rect.fromLTWH(x, ground + 12, 20, 4), stripe);
@@ -92,12 +93,7 @@ class RunnerGame extends ArcadeGame {
   }
 
   @override
-  GameOutcome outcome() => GameOutcome(
-        score: score,
-        rating: GameOutcome.ratingOf(score / 300),
-        won: score >= 200,
-        summary: '$score m parcourus',
-      );
+  GameOutcome outcome() => GameOutcome(score: score, rating: GameOutcome.ratingOf(score / 300), won: score >= 200, summary: '$score m parcourus');
 
   @override
   void dispose() {

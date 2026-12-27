@@ -227,6 +227,7 @@ public class GameSessionService {
         QuizQuestion q = session.getQuestions().get(session.getCurrentQuestionIndex());
         broadcast(roomId, Map.of(
                 "type", "REVEAL",
+                "serverTime", System.currentTimeMillis(),
                 "questionId", q.getId(),
                 "correctAnswerIndex", q.getCorrectAnswerIndex(),
                 "scores", session.getScores()
@@ -280,7 +281,8 @@ public class GameSessionService {
         return Map.of(
                 "type", "QUESTION",
                 "data", new PublicQuestion(q.getId(), q.getQuestion(), q.getOptions(), q.getTimeLimit(), idx, session.getQuestions().size()),
-                "endsAt", session.getQuestionEndsAt().toEpochMilli()
+                "endsAt", session.getQuestionEndsAt().toEpochMilli(),
+                "serverTime", System.currentTimeMillis()
         );
     }
 

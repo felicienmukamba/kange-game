@@ -9,13 +9,8 @@ import '../../catalog/domain/catalog.dart';
 class RoomAction {
   const RoomAction({required this.seq, required this.sender, required this.type, this.data = const {}, this.serverTime = 0});
 
-  factory RoomAction.fromJson(Json j) => RoomAction(
-        seq: j.integer('seq'),
-        sender: j.str('sender'),
-        type: j.str('type'),
-        data: j.obj('data'),
-        serverTime: j.integer('serverTime'),
-      );
+  factory RoomAction.fromJson(Json j) =>
+      RoomAction(seq: j.integer('seq'), sender: j.str('sender'), type: j.str('type'), data: j.obj('data'), serverTime: j.integer('serverTime'));
 
   final int seq;
   final String sender;
@@ -30,14 +25,7 @@ class RoomAction {
 /// What a view can do: read the state and send actions.
 @immutable
 class LockstepView<S> {
-  const LockstepView({
-    required this.state,
-    required this.me,
-    required this.players,
-    required this.send,
-    this.spectator = false,
-    this.passAndPlay = false,
-  });
+  const LockstepView({required this.state, required this.me, required this.players, required this.send, this.spectator = false, this.passAndPlay = false});
 
   final S state;
 
@@ -74,18 +62,22 @@ abstract class LockstepGame<S> {
 
   S initial(List<String> players, int seed);
 
-  S apply(S state, RoomAction action);
+  S apply(S s, RoomAction action);
 
-  bool isFinished(S state);
+  bool isFinished(S s);
 
   /// Final (or running) score per player.
-  Map<String, int> scores(S state);
+  Map<String, int> scores(S s);
 
   /// Whose turn it is, or `null` for simultaneous games.
-  String? turnOf(S state) => null;
+  String? turnOf(S s) => null;
+
+  /// Who holds the shared device in pass & play (defaults to [turnOf]).
+  /// Simultaneous games return the next player who still has to act.
+  String? actorOf(S s) => turnOf(s);
 
   /// The action a bot named [bot] takes now, or `null` to wait.
-  (String, Json)? botMove(S state, String bot, SeededRandom random) => null;
+  (String, Json)? botMove(S s, String bot, SeededRandom random) => null;
 
   Widget buildView(BuildContext context, LockstepView<S> view);
 
@@ -101,6 +93,8 @@ abstract class LockstepGame<S> {
 
   String? turnOfErased(Object? state) => turnOf(state as S);
 
+  String? actorOfErased(Object? state) => actorOf(state as S);
+
   (String, Json)? botMoveErased(Object? state, String bot, SeededRandom random) => botMove(state as S, bot, random);
 
   Widget render(
@@ -111,20 +105,8 @@ abstract class LockstepGame<S> {
     required void Function(String type, [Json data]) send,
     bool spectator = false,
     bool passAndPlay = false,
-  }) =>
-      buildView(
-        context,
-        LockstepView<S>(
-          state: state as S,
-          me: me,
-          players: players,
-          send: send,
-          spectator: spectator,
-          passAndPlay: passAndPlay,
-        ),
-      );
+  }) => buildView(context, LockstepView<S>(state: state as S, me: me, players: players, send: send, spectator: spectator, passAndPlay: passAndPlay));
 }
 
 /// Ranks players by score, best first.
-List<MapEntry<String, int>> ranking(Map<String, int> scores) =>
-    scores.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+List<MapEntry<String, int>> ranking(Map<String, int> scores) => scores.entries.toList()..sort((a, b) => b.value.compareTo(a.value));

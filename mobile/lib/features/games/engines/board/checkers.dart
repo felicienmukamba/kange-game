@@ -1,24 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/json.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../../multiplayer/domain/lockstep.dart';
 import 'board_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 typedef CheckersMove = ({int from, int to, int? captured});
 
 class CheckersState {
-  const CheckersState({
-    required this.players,
-    required this.board,
-    this.turn = 0,
-    this.chain,
-    this.winner,
-    this.quietMoves = 0,
-    this.draw = false,
-  });
+  const CheckersState({required this.players, required this.board, this.turn = 0, this.chain, this.winner, this.quietMoves = 0, this.draw = false});
 
   final List<String> players;
 
@@ -62,10 +54,10 @@ class CheckersGame extends LockstepGame<CheckersState> {
   }
 
   static List<(int, int)> _dirs(int v) => switch (v) {
-        1 => const [(-1, -1), (-1, 1)],
-        3 => const [(1, -1), (1, 1)],
-        _ => const [(-1, -1), (-1, 1), (1, -1), (1, 1)],
-      };
+    1 => const [(-1, -1), (-1, 1)],
+    3 => const [(1, -1), (1, 1)],
+    _ => const [(-1, -1), (-1, 1), (1, -1), (1, 1)],
+  };
 
   static List<CheckersMove> _capturesFrom(List<int> b, int sq) {
     final v = b[sq];
@@ -87,8 +79,7 @@ class CheckersGame extends LockstepGame<CheckersState> {
     final r = sq ~/ 8, c = sq % 8;
     return [
       for (final (dr, dc) in _dirs(b[sq]))
-        if (r + dr >= 0 && r + dr <= 7 && c + dc >= 0 && c + dc <= 7 && b[(r + dr) * 8 + c + dc] == 0)
-          (from: sq, to: (r + dr) * 8 + c + dc, captured: null),
+        if (r + dr >= 0 && r + dr <= 7 && c + dc >= 0 && c + dc <= 7 && b[(r + dr) * 8 + c + dc] == 0) (from: sq, to: (r + dr) * 8 + c + dc, captured: null),
     ];
   }
 
@@ -137,14 +128,8 @@ class CheckersGame extends LockstepGame<CheckersState> {
     return next;
   }
 
-  static CheckersState _with(CheckersState s, {String? winner, bool draw = false}) => CheckersState(
-        players: s.players,
-        board: s.board,
-        turn: s.turn,
-        winner: winner,
-        draw: draw,
-        quietMoves: s.quietMoves,
-      );
+  static CheckersState _with(CheckersState s, {String? winner, bool draw = false}) =>
+      CheckersState(players: s.players, board: s.board, turn: s.turn, winner: winner, draw: draw, quietMoves: s.quietMoves);
 
   @override
   bool isFinished(CheckersState s) => s.over;
@@ -161,7 +146,7 @@ class CheckersGame extends LockstepGame<CheckersState> {
     final moves = legalMoves(s);
     if (moves.isEmpty) return null;
     var best = <CheckersMove>[];
-    var bestScore = -1 << 20;
+    var bestScore = -1000000000;
     for (final m in moves) {
       var score = 0;
       final piece = s.board[m.from];
@@ -218,9 +203,20 @@ class _CheckersViewState extends State<_CheckersView> {
 
     return Column(
       children: [
-        TurnBanner(players: s.players, current: current, me: view.me, winner: s.winner, draw: s.draw, symbols: const ['⚪', '⚫'], passAndPlay: view.passAndPlay),
+        TurnBanner(
+          players: s.players,
+          current: current,
+          me: view.me,
+          winner: s.winner,
+          draw: s.draw,
+          colors: const [Color(0xFFF5F5F5), Color(0xFF1F1F1F)],
+          passAndPlay: view.passAndPlay,
+        ),
         if (s.chain != null && canPlay)
-          const Text('Prise multiple : continue avec le même pion !', style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w800)),
+          const Text(
+            'Prise multiple : continue avec le même pion !',
+            style: TextStyle(color: AppColors.warning, fontWeight: FontWeight.w800),
+          ),
         Expanded(
           child: Center(
             child: Padding(
@@ -239,16 +235,14 @@ class _CheckersViewState extends State<_CheckersView> {
                       onTap: () {
                         if (!canPlay) return;
                         if (targets.contains(sq)) {
-                          HapticFeedback.selectionClick();
+                          Haptics.selectionClick();
                           view.send('move', {'from': _selected!, 'to': sq});
                         } else if (movable.contains(sq)) {
                           setState(() => _selected = sq);
                         }
                       },
                       child: Container(
-                        color: targets.contains(sq)
-                            ? AppColors.success.withValues(alpha: 0.5)
-                            : (dark ? const Color(0xFF6B4226) : const Color(0xFFE8D2A6)),
+                        color: targets.contains(sq) ? AppColors.success.withValues(alpha: 0.5) : (dark ? const Color(0xFF6B4226) : const Color(0xFFE8D2A6)),
                         child: v == 0
                             ? null
                             : Padding(
@@ -259,13 +253,22 @@ class _CheckersViewState extends State<_CheckersView> {
                                     shape: BoxShape.circle,
                                     color: CheckersState.owner(v) == 0 ? const Color(0xFFF5F5F5) : const Color(0xFF1F1F1F),
                                     border: Border.all(
-                                      color: sq == _selected
-                                          ? AppColors.secondary
-                                          : (movable.contains(sq) ? AppColors.gold : Colors.black26),
+                                      color: sq == _selected ? AppColors.sky : (movable.contains(sq) ? AppColors.gold : Colors.black26),
                                       width: sq == _selected || movable.contains(sq) ? 3 : 1,
                                     ),
                                   ),
-                                  child: CheckersState.isKing(v) ? const FittedBox(child: Text('👑')) : null,
+                                  child: CheckersState.isKing(v)
+                                      ? FractionallySizedBox(
+                                          widthFactor: 0.6,
+                                          heightFactor: 0.6,
+                                          child: FittedBox(
+                                            child: Icon(
+                                              Icons.workspace_premium_rounded,
+                                              color: CheckersState.owner(v) == 0 ? AppColors.gold : const Color(0xFFE0B04A),
+                                            ),
+                                          ),
+                                        )
+                                      : null,
                                 ),
                               ),
                       ),

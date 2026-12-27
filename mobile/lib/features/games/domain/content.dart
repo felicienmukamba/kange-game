@@ -91,31 +91,19 @@ class GameContent {
       quiz: {for (final e in quiz.entries) e.key: asObjList(e.value).map(QuizItem.fromJson).toList()},
       guess: {for (final e in guess.entries) e.key: asObjList(e.value).map(GuessItem.fromJson).toList()},
       hangman: {for (final e in words.obj('hangman').entries) e.key: (e.value as List).map((w) => w.toString()).toList()},
-      categories: {
-        for (final e in words.obj('categories').entries) e.key: (e.value as List).map((w) => w.toString()).toSet()
-      },
+      categories: {for (final e in words.obj('categories').entries) e.key: (e.value as List).map((w) => w.toString()).toSet()},
       typing: words.strList('typing'),
       drawing: words.strList('drawing'),
       pixel: words.objList('pixel').map(PixelItem.fromJson).toList(),
       oddPairs: words.list('odd').whereType<List<dynamic>>().map((p) => (p[0].toString(), p[1].toString())).toList(),
       trueFalse: {
-        for (final e in tf.entries)
-          e.key: (e.value as List)
-              .whereType<List<dynamic>>()
-              .map((s) => Statement(s[0].toString(), s[1] == true))
-              .toList()
+        for (final e in tf.entries) e.key: (e.value as List).whereType<List<dynamic>>().map((s) => Statement(s[0].toString(), s[1] == true)).toList(),
       },
       polls: {
         for (final e in polls.entries)
-          e.key: (e.value as List)
-              .whereType<List<dynamic>>()
-              .map((p) => PollItem.fromList(p, pair: e.key == 'this_or_that' || e.key == 'dilemmes'))
-              .toList()
+          e.key: (e.value as List).whereType<List<dynamic>>().map((p) => PollItem.fromList(p, pair: e.key == 'this_or_that' || e.key == 'dilemmes')).toList(),
       },
-      personalityResults: {
-        for (final e in party.obj('personality_results').entries)
-          e.key: ((e.value as List)[0].toString(), (e.value as List)[1].toString())
-      },
+      personalityResults: {for (final e in party.obj('personality_results').entries) e.key: ((e.value as List)[0].toString(), (e.value as List)[1].toString())},
       truths: party.strList('truth'),
       dares: party.strList('dare'),
       streamerDares: party.strList('streamer_dares'),

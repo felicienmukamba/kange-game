@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Memory games. Variants:
 /// * default / `flash` — find the pairs (flash: all cards shown for 3 s first),
@@ -36,10 +36,27 @@ class _PairsGame extends StatefulWidget {
 }
 
 class _PairsGameState extends State<_PairsGame> {
-  static const _symbols = ['🦁', '🐘', '🦒', '🐢', '🦋', '🍍', '⚽', '🎸', '🚀', '👑', '🌍', '🍕', '🎧', '🦈', '🌵', '🐼'];
+  static const _symbols = <(IconData, Color)>[
+    (Icons.pets_rounded, AppColors.gold),
+    (Icons.sports_soccer_rounded, AppColors.text),
+    (Icons.rocket_launch_rounded, AppColors.ember),
+    (Icons.music_note_rounded, AppColors.lilac),
+    (Icons.local_florist_rounded, AppColors.rose),
+    (Icons.bolt_rounded, AppColors.volt),
+    (Icons.public_rounded, AppColors.sky),
+    (Icons.local_pizza_rounded, AppColors.sand),
+    (Icons.headphones_rounded, AppColors.mint),
+    (Icons.workspace_premium_rounded, AppColors.gold),
+    (Icons.favorite_rounded, AppColors.rose),
+    (Icons.star_rounded, AppColors.volt),
+    (Icons.anchor_rounded, AppColors.sky),
+    (Icons.eco_rounded, AppColors.mint),
+    (Icons.diamond_rounded, AppColors.lilac),
+    (Icons.local_fire_department_rounded, AppColors.ember),
+  ];
   static const _pairs = 8;
 
-  late final List<String> _cards;
+  late final List<(IconData, Color)> _cards;
   final Set<int> _matched = {};
   final List<int> _open = [];
   int _moves = 0;
@@ -71,7 +88,7 @@ class _PairsGameState extends State<_PairsGame> {
 
   void _flip(int i) {
     if (_locked || _peeking || _matched.contains(i) || _open.contains(i)) return;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() => _open.add(i));
     if (_open.length < 2) return;
     _moves++;
@@ -99,21 +116,26 @@ class _PairsGameState extends State<_PairsGame> {
     final seconds = _watch.elapsed.inSeconds;
     // Perfect memory = 8 moves; 24+ moves rates 0.
     final efficiency = ((24 - _moves) / 16).clamp(0, 1);
-    widget.run.onFinish(GameOutcome(
-      score: (1000 - _moves * 20 - seconds * 5).clamp(50, 1000),
-      rating: GameOutcome.ratingOf(efficiency),
-      won: _moves <= 14,
-      summary: 'Toutes les paires en $_moves coups',
-      details: ['Temps : $seconds s'],
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        score: (1000 - _moves * 20 - seconds * 5).clamp(50, 1000),
+        rating: GameOutcome.ratingOf(efficiency),
+        won: _moves <= 14,
+        summary: 'Toutes les paires en $_moves coups',
+        details: ['Temps : $seconds s'],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GameHud(score: _matched.length ~/ 2 * 10, extra: Text('$_moves coups', style: const TextStyle(fontWeight: FontWeight.w700))),
-        if (_peeking) const Text('👀 Mémorise !', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+        GameHud(
+          score: _matched.length ~/ 2 * 10,
+          extra: Text('$_moves coups', style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
+        if (_peeking) const Text('Mémorise !', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
         Expanded(
           child: EngineBody(
             maxWidth: 480,
@@ -133,13 +155,15 @@ class _PairsGameState extends State<_PairsGame> {
                           duration: const Duration(milliseconds: 180),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            gradient: _peeking || _open.contains(i) || _matched.contains(i) ? null : AppColors.primaryGradient,
-                            color: _matched.contains(i) ? AppColors.success.withValues(alpha: 0.2) : AppColors.surfaceHigh,
-                            borderRadius: BorderRadius.circular(14),
+                            color: _matched.contains(i)
+                                ? AppColors.tint(AppColors.success, 0.18)
+                                : (_peeking || _open.contains(i) ? AppColors.surfaceHigher : AppColors.surfaceHigh),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: _matched.contains(i) ? AppColors.success : (_open.contains(i) ? AppColors.volt : AppColors.line)),
                           ),
                           child: _peeking || _open.contains(i) || _matched.contains(i)
-                              ? Text(_cards[i], style: const TextStyle(fontSize: 34))
-                              : const Text('?', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
+                              ? Icon(_cards[i].$1, size: 34, color: _cards[i].$2)
+                              : const Icon(Icons.question_mark_rounded, size: 24, color: AppColors.textFaint),
                         ),
                       ),
                   ],
@@ -164,8 +188,7 @@ class _SimonGame extends StatefulWidget {
 }
 
 class _SimonGameState extends State<_SimonGame> {
-  static const _colors = [AppColors.danger, AppColors.success, AppColors.secondary, AppColors.warning];
-  static const _emojis = ['🔴', '🟢', '🔵', '🟡'];
+  static const _colors = [AppColors.danger, AppColors.success, AppColors.sky, AppColors.warning];
 
   late final _rnd = widget.run.random();
   final List<int> _sequence = [];
@@ -210,18 +233,15 @@ class _SimonGameState extends State<_SimonGame> {
   void _press(int i) {
     if (_playing) return;
     final expected = widget.reverse ? _sequence[_sequence.length - 1 - _input] : _sequence[_input];
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() => _lit = i);
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 160), () => mounted ? setState(() => _lit = null) : null);
     if (i != expected) {
       final reached = _sequence.length - 1;
-      widget.run.onFinish(GameOutcome(
-        score: reached * 10,
-        rating: GameOutcome.ratingOf(reached / 12),
-        won: reached >= 8,
-        summary: 'Séquence de $reached retenue',
-      ));
+      widget.run.onFinish(
+        GameOutcome(score: reached * 10, rating: GameOutcome.ratingOf(reached / 12), won: reached >= 8, summary: 'Séquence de $reached retenue'),
+      );
       setState(() => _playing = true);
       return;
     }
@@ -235,7 +255,7 @@ class _SimonGameState extends State<_SimonGame> {
       children: [
         GameHud(score: (_sequence.length - 1) * 10),
         Text(
-          _playing ? '👀 Regarde bien…' : (widget.reverse ? '🔁 À toi, à l\'envers !' : '👉 À toi !'),
+          _playing ? 'Regarde bien…' : (widget.reverse ? 'À toi, à l\'envers !' : 'À toi !'),
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         Expanded(
@@ -261,7 +281,6 @@ class _SimonGameState extends State<_SimonGame> {
                             borderRadius: BorderRadius.circular(28),
                             boxShadow: _lit == i ? [BoxShadow(color: _colors[i], blurRadius: 30)] : null,
                           ),
-                          child: Text(_emojis[i], style: const TextStyle(fontSize: 30)),
                         ),
                       ),
                   ],

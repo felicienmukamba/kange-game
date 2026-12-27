@@ -1,13 +1,15 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../arcade/sprites.dart';
+import '../common/dice.dart';
 import '../../../../core/utils/json.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../../multiplayer/domain/lockstep.dart';
 import 'board_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Token progress: -1 in base, 0..50 on the shared track, 51..55 home column, 56 home.
 class LudoState {
@@ -41,19 +43,18 @@ class LudoState {
 
   bool get over => winner != null;
 
-  LudoState copyWith({List<List<int>>? tokens, int? turn, int? dice, bool clearDice = false, int? rolls, int? sixes, String? winner, String? log}) =>
-      LudoState(
-        players: players,
-        seats: seats,
-        tokens: tokens ?? this.tokens,
-        seed: seed,
-        turn: turn ?? this.turn,
-        dice: clearDice ? null : (dice ?? this.dice),
-        rolls: rolls ?? this.rolls,
-        sixes: sixes ?? this.sixes,
-        winner: winner ?? this.winner,
-        log: log ?? this.log,
-      );
+  LudoState copyWith({List<List<int>>? tokens, int? turn, int? dice, bool clearDice = false, int? rolls, int? sixes, String? winner, String? log}) => LudoState(
+    players: players,
+    seats: seats,
+    tokens: tokens ?? this.tokens,
+    seed: seed,
+    turn: turn ?? this.turn,
+    dice: clearDice ? null : (dice ?? this.dice),
+    rolls: rolls ?? this.rolls,
+    sixes: sixes ?? this.sixes,
+    winner: winner ?? this.winner,
+    log: log ?? this.log,
+  );
 }
 
 /// Ludo for 2-4 players. Dice values come from the room seed and the roll count,
@@ -64,7 +65,7 @@ class LudoGame extends LockstepGame<LudoState> {
   const LudoGame(super.game);
 
   static const home = 56;
-  static const _seatColors = [AppColors.danger, AppColors.success, AppColors.warning, Color(0xFF3B82F6)];
+  static const _seatColors = [AppColors.ember, AppColors.mint, AppColors.gold, AppColors.sky];
   static const _seatNames = ['Rouge', 'Vert', 'Jaune', 'Bleu'];
 
   @override
@@ -76,7 +77,11 @@ class LudoGame extends LockstepGame<LudoState> {
   @override
   LudoState initial(List<String> players, int seed) {
     final ps = players.take(4).toList();
-    final seats = switch (ps.length) { 2 => [0, 2], 3 => [0, 1, 2], _ => [0, 1, 2, 3] };
+    final seats = switch (ps.length) {
+      2 => [0, 2],
+      3 => [0, 1, 2],
+      _ => [0, 1, 2, 3],
+    };
     return LudoState(players: ps, seats: seats.take(ps.length).toList(), tokens: [for (final _ in ps) List.filled(4, -1)], seed: seed);
   }
 
@@ -110,7 +115,10 @@ class LudoGame extends LockstepGame<LudoState> {
     final idx = s.players.indexOf(a.sender);
     if (a.type == RoomAction.left) {
       if (idx < 0) return s;
-      final remaining = [for (var i = 0; i < s.players.length; i++) if (i != idx && !s.tokens[i].every((p) => p < -1)) i];
+      final remaining = [
+        for (var i = 0; i < s.players.length; i++)
+          if (i != idx && !s.tokens[i].every((p) => p < -1)) i,
+      ];
       // A player leaving forfeits: their tokens go back to base for good.
       final tokens = [for (var i = 0; i < s.tokens.length; i++) i == idx ? List.filled(4, -2) : s.tokens[i]];
       var next = s.copyWith(tokens: tokens);
@@ -150,14 +158,14 @@ class LudoGame extends LockstepGame<LudoState> {
               if (pos >= 0 && pos <= 50 && globalSquare(s.seats[p], pos) == g) {
                 tokens[p][t] = -1;
                 captured = true;
-                log = '💥 ${a.sender} capture un pion de ${s.players[p]} !';
+                log = '${a.sender} capture un pion de ${s.players[p]} !';
               }
             }
           }
         }
       }
       if (tokens[s.turn].every((p) => p == home)) {
-        return s.copyWith(tokens: tokens, winner: a.sender, clearDice: true, log: '🏆 ${a.sender} a ramené tous ses pions !');
+        return s.copyWith(tokens: tokens, winner: a.sender, clearDice: true, log: '${a.sender} a ramené tous ses pions !');
       }
       final moved = s.copyWith(tokens: tokens, clearDice: true, log: log);
       // A 6, a capture or reaching home earns another roll.
@@ -172,9 +180,9 @@ class LudoGame extends LockstepGame<LudoState> {
 
   @override
   Map<String, int> scores(LudoState s) => {
-        for (var i = 0; i < s.players.length; i++)
-          s.players[i]: (s.players[i] == s.winner ? 50 : 0) + s.tokens[i].where((p) => p >= 0).fold<int>(0, (a, p) => a + p ~/ 6),
-      };
+    for (var i = 0; i < s.players.length; i++)
+      s.players[i]: (s.players[i] == s.winner ? 50 : 0) + s.tokens[i].where((p) => p >= 0).fold<int>(0, (a, p) => a + p ~/ 6),
+  };
 
   @override
   String? turnOf(LudoState s) => s.over ? null : s.players[s.turn];
@@ -188,7 +196,7 @@ class LudoGame extends LockstepGame<LudoState> {
     if (options.isEmpty) return null;
     final seat = s.seats[s.turn];
     var best = options.first;
-    var bestScore = -1 << 20;
+    var bestScore = -1000000000;
     for (final t in options) {
       final from = s.tokens[s.turn][t];
       final to = from == -1 ? 0 : from + dice;
@@ -260,11 +268,11 @@ final List<Point<int>> _track = () {
 }();
 
 Point<int> _homeColumn(int seat, int step) => switch (seat) {
-      0 => Point(7, step),
-      1 => Point(step, 7),
-      2 => Point(7, 14 - step),
-      _ => Point(14 - step, 7),
-    };
+  0 => Point(7, step),
+  1 => Point(step, 7),
+  2 => Point(7, 14 - step),
+  _ => Point(14 - step, 7),
+};
 
 const _bases = [Point(1, 1), Point(1, 10), Point(10, 10), Point(10, 1)];
 
@@ -296,10 +304,13 @@ class _LudoView extends StatelessWidget {
           current: current,
           me: view.me,
           winner: s.winner,
-          symbols: [for (final seat in s.seats) const ['🔴', '🟢', '🟡', '🔵'][seat]],
+          colors: [for (final seat in s.seats) LudoGame._seatColors[seat]],
           passAndPlay: view.passAndPlay,
         ),
-        Text(s.log, style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600)),
+        Text(
+          s.log,
+          style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w600),
+        ),
         Expanded(
           child: Center(
             child: Padding(
@@ -315,35 +326,37 @@ class _LudoView extends StatelessWidget {
                         for (var p = 0; p < s.players.length; p++)
                           for (var t = 0; t < 4; t++)
                             if (s.tokens[p][t] >= -1)
-                              Builder(builder: (context) {
-                                final seat = s.seats[p];
-                                final pos = _cellOf(seat, t, s.tokens[p][t]);
-                                final stackOffset = s.tokens[p][t] == LudoGame.home ? (t - 1.5) * cell * 0.18 : 0.0;
-                                final active = p == s.turn && movable.contains(t);
-                                return AnimatedPositioned(
-                                  duration: const Duration(milliseconds: 250),
-                                  left: pos.y * cell + cell * 0.1 + stackOffset,
-                                  top: pos.x * cell + cell * 0.1,
-                                  width: cell * 0.8,
-                                  height: cell * 0.8,
-                                  child: GestureDetector(
-                                    onTap: active
-                                        ? () {
-                                            HapticFeedback.selectionClick();
-                                            view.send('move', {'token': t});
-                                          }
-                                        : null,
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: LudoGame._seatColors[seat],
-                                        border: Border.all(color: active ? Colors.white : Colors.black54, width: active ? 3 : 1.5),
-                                        boxShadow: active ? [const BoxShadow(color: Colors.white, blurRadius: 8)] : null,
+                              Builder(
+                                builder: (context) {
+                                  final seat = s.seats[p];
+                                  final pos = _cellOf(seat, t, s.tokens[p][t]);
+                                  final stackOffset = s.tokens[p][t] == LudoGame.home ? (t - 1.5) * cell * 0.18 : 0.0;
+                                  final active = p == s.turn && movable.contains(t);
+                                  return AnimatedPositioned(
+                                    duration: const Duration(milliseconds: 250),
+                                    left: pos.y * cell + cell * 0.1 + stackOffset,
+                                    top: pos.x * cell + cell * 0.1,
+                                    width: cell * 0.8,
+                                    height: cell * 0.8,
+                                    child: GestureDetector(
+                                      onTap: active
+                                          ? () {
+                                              Haptics.selectionClick();
+                                              view.send('move', {'token': t});
+                                            }
+                                          : null,
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: LudoGame._seatColors[seat],
+                                          border: Border.all(color: active ? Colors.white : Colors.black54, width: active ? 3 : 1.5),
+                                          boxShadow: active ? [const BoxShadow(color: Colors.white, blurRadius: 8)] : null,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                );
-                              }),
+                                  );
+                                },
+                              ),
                       ],
                     );
                   },
@@ -356,24 +369,13 @@ class _LudoView extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
           child: Row(
             children: [
-              Container(
-                width: 64,
-                height: 64,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                child: Text(
-                  s.dice == null ? '🎲' : const ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'][s.dice! - 1],
-                  style: TextStyle(fontSize: s.dice == null ? 34 : 52, color: Colors.black),
-                ),
-              ),
+              DiceFace(value: s.dice),
               const SizedBox(width: 16),
               Expanded(
                 child: FilledButton(
                   onPressed: canPlay && s.dice == null ? () => view.send('roll') : null,
                   child: Text(
-                    !canPlay
-                        ? 'En attente…'
-                        : (s.dice == null ? '🎲 Lancer le dé' : 'Choisis un pion ${LudoGame._seatNames[s.seats[s.turn]].toLowerCase()}'),
+                    !canPlay ? 'En attente…' : (s.dice == null ? 'Lancer le dé' : 'Choisis un pion ${LudoGame._seatNames[s.seats[s.turn]].toLowerCase()}'),
                   ),
                 ),
               ),
@@ -386,6 +388,8 @@ class _LudoView extends StatelessWidget {
 }
 
 class _LudoBoardPainter extends CustomPainter {
+  static final _sprites = EmojiSprites();
+
   @override
   void paint(Canvas canvas, Size size) {
     final cell = size.width / 15;
@@ -410,9 +414,7 @@ class _LudoBoardPainter extends CustomPainter {
       final p = _track[i];
       canvas.drawRect(r(p.x, p.y), grid);
       if (i % 13 == 8) {
-        final tp = TextPainter(text: const TextSpan(text: '⭐', style: TextStyle(fontSize: 12)), textDirection: TextDirection.ltr)..layout();
-        tp.paint(canvas, Offset(p.y * cell + (cell - tp.width) / 2, p.x * cell + (cell - tp.height) / 2));
-        tp.dispose();
+        _sprites.draw(canvas, '⭐', Offset(p.y * cell + cell / 2, p.x * cell + cell / 2), cell * 0.8);
       }
     }
     final center = Path()

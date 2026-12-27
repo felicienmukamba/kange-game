@@ -3,10 +3,10 @@ import 'package:flutter/foundation.dart';
 /// Build-time configuration.
 ///
 /// Override at build time, e.g.
-/// `flutter run --dart-define=API_URL=https://api.rewify.app`.
+/// `flutter run --dart-define=API_URL=https://api.kange.soside.app`.
 /// `WS_URL` defaults to the API host with the `/ws-native` endpoint.
 abstract final class Env {
-  static const appName = 'REWIFY';
+  static const appName = 'SOSIDE KANGE';
 
   static const _apiOverride = String.fromEnvironment('API_URL');
   static const _wsOverride = String.fromEnvironment('WS_URL');

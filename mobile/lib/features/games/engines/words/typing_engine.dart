@@ -85,12 +85,14 @@ class _TypingEngineState extends State<TypingEngine> {
     final chars = _texts.take(_index).fold<int>(0, (s, t) => s + t.length) + _previous.length;
     final wpm = minutes == 0 ? 0 : (chars / 5) / minutes;
     final accuracy = _typed == 0 ? 0 : (_typed - _errors) / _typed;
-    widget.run.onFinish(GameOutcome(
-      score: (wpm * accuracy).round(),
-      rating: GameOutcome.ratingOf((wpm / 50).clamp(0, 1) * accuracy),
-      won: wpm >= 30 && accuracy >= 0.9,
-      summary: '${wpm.round()} mots/min · précision ${(accuracy * 100).round()} %',
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        score: (wpm * accuracy).round(),
+        rating: GameOutcome.ratingOf((wpm / 50).clamp(0, 1) * accuracy),
+        won: wpm >= 30 && accuracy >= 0.9,
+        summary: '${wpm.round()} mots/min · précision ${(accuracy * 100).round()} %',
+      ),
+    );
   }
 
   @override
@@ -114,10 +116,8 @@ class _TypingEngineState extends State<TypingEngine> {
                           TextSpan(
                             text: _target[i],
                             style: TextStyle(
-                              color: i >= typed.length
-                                  ? AppColors.textMuted
-                                  : (typed[i] == _target[i] ? AppColors.success : AppColors.danger),
-                              backgroundColor: i == typed.length ? AppColors.primary.withValues(alpha: 0.35) : null,
+                              color: i >= typed.length ? AppColors.textMuted : (typed[i] == _target[i] ? AppColors.success : AppColors.danger),
+                              backgroundColor: i == typed.length ? AppColors.volt.withValues(alpha: 0.35) : null,
                             ),
                           ),
                       ],

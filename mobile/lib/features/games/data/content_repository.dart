@@ -46,9 +46,9 @@ class ContentRepository {
   }
 
   static GameContent _parse(List<String> files) => GameContent.fromJson(
-        quiz: asObj(jsonDecode(files[0])),
-        guess: asObj(jsonDecode(files[1])),
-        words: asObj(jsonDecode(files[2])),
-        party: asObj(jsonDecode(files[3])),
-      );
+    quiz: asObj(jsonDecode(files[0])),
+    guess: asObj(jsonDecode(files[1])),
+    words: asObj(jsonDecode(files[2])),
+    party: asObj(jsonDecode(files[3])),
+  );
 }

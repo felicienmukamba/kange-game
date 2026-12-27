@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../domain/content.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Vrai ou faux / oui ou non / swipe. Options: `pack`, `count`, `time`.
 /// Swipe right = vrai, left = faux, or tap the buttons.
@@ -58,16 +58,18 @@ class _TrueFalseEngineState extends State<TrueFalseEngine> {
         _score += 10 + speedBonus;
       }
     });
-    right ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
+    right ? Haptics.lightImpact() : Haptics.heavyImpact();
     _next = Timer(const Duration(milliseconds: 900), () {
       if (!mounted) return;
       if (_index + 1 >= _items.length) {
-        widget.run.onFinish(GameOutcome(
-          score: _score,
-          rating: GameOutcome.ratingOf(_correct / _items.length),
-          won: _correct >= (_items.length * 0.7).ceil(),
-          summary: '$_correct / ${_items.length} bonnes réponses',
-        ));
+        widget.run.onFinish(
+          GameOutcome(
+            score: _score,
+            rating: GameOutcome.ratingOf(_correct / _items.length),
+            won: _correct >= (_items.length * 0.7).ceil(),
+            summary: '$_correct / ${_items.length} bonnes réponses',
+          ),
+        );
       } else {
         setState(() {
           _index++;
@@ -121,18 +123,22 @@ class _TrueFalseEngineState extends State<TrueFalseEngine> {
                           border: Border.all(
                             width: 2,
                             color: _lastRight == null
-                                ? (_drag > 30 ? AppColors.success : (_drag < -30 ? AppColors.danger : AppColors.border))
+                                ? (_drag > 30 ? AppColors.success : (_drag < -30 ? AppColors.danger : AppColors.line))
                                 : (_lastRight! ? AppColors.success : AppColors.danger),
                           ),
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(item.text, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.35)),
+                            Text(
+                              item.text,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.35),
+                            ),
                             if (_lastRight != null) ...[
                               const SizedBox(height: 16),
                               Text(
-                                '${_lastRight! ? '✅ Bien vu' : '❌ Raté'} — c\'est ${item.isTrue ? 'VRAI' : 'FAUX'}',
+                                '${_lastRight! ? 'Bien vu' : 'Raté'} — c\'est ${item.isTrue ? 'VRAI' : 'FAUX'}',
                                 style: TextStyle(fontWeight: FontWeight.w900, color: _lastRight! ? AppColors.success : AppColors.danger),
                               ),
                             ],
@@ -150,7 +156,7 @@ class _TrueFalseEngineState extends State<TrueFalseEngine> {
                     Expanded(
                       child: AnswerButton(
                         label: 'FAUX',
-                        leading: '👎',
+                        leading: 'F',
                         color: AppColors.danger,
                         onTap: () => _answer(false),
                         state: _lastRight == null ? AnswerState.idle : AnswerState.disabled,
@@ -160,7 +166,7 @@ class _TrueFalseEngineState extends State<TrueFalseEngine> {
                     Expanded(
                       child: AnswerButton(
                         label: 'VRAI',
-                        leading: '👍',
+                        leading: 'V',
                         color: AppColors.success,
                         onTap: () => _answer(true),
                         state: _lastRight == null ? AnswerState.idle : AnswerState.disabled,

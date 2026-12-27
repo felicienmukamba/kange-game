@@ -90,21 +90,13 @@ final class AuthState extends Equatable {
   final String? error;
   final Map<String, String> fieldErrors;
 
-  AuthState copyWith({
-    AuthStatus? status,
-    UserProfile? user,
-    bool? busy,
-    String? error,
-    Map<String, String>? fieldErrors,
-    bool clearUser = false,
-  }) =>
-      AuthState(
-        status: status ?? this.status,
-        user: clearUser ? null : (user ?? this.user),
-        busy: busy ?? this.busy,
-        error: error,
-        fieldErrors: fieldErrors ?? const {},
-      );
+  AuthState copyWith({AuthStatus? status, UserProfile? user, bool? busy, String? error, Map<String, String>? fieldErrors, bool clearUser = false}) => AuthState(
+    status: status ?? this.status,
+    user: clearUser ? null : (user ?? this.user),
+    busy: busy ?? this.busy,
+    error: error,
+    fieldErrors: fieldErrors ?? const {},
+  );
 
   @override
   List<Object?> get props => [status, user, busy, error, fieldErrors];
@@ -131,9 +123,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     try {
       final user = await _repository.restoreSession();
-      emit(user == null
-          ? const AuthState(status: AuthStatus.unauthenticated)
-          : AuthState(status: AuthStatus.authenticated, user: user));
+      emit(user == null ? const AuthState(status: AuthStatus.unauthenticated) : AuthState(status: AuthStatus.authenticated, user: user));
     } on Failure catch (f) {
       // Offline at launch with a stored token: stay signed out but explain why.
       emit(AuthState(status: AuthStatus.unauthenticated, error: f.message));
@@ -153,12 +143,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   Future<void> _onRegister(AuthRegisterRequested event, Emitter<AuthState> emit) async {
     emit(state.copyWith(busy: true));
     try {
-      final user = await _repository.register(
-        username: event.username,
-        email: event.email,
-        password: event.password,
-        role: event.role,
-      );
+      final user = await _repository.register(username: event.username, email: event.email, password: event.password, role: event.role);
       emit(AuthState(status: AuthStatus.authenticated, user: user));
     } on Failure catch (f) {
       emit(state.copyWith(busy: false, error: f.message, fieldErrors: f is ValidationFailure ? f.fieldErrors : null));
@@ -182,7 +167,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   void _onPatch(AuthStatsPatched event, Emitter<AuthState> emit) {
     final user = state.user;
     if (user == null) return;
-    emit(state.copyWith(user: user.copyWith(coins: event.coins, xp: event.xp, level: event.level)));
+    emit(
+      state.copyWith(
+        user: user.copyWith(coins: event.coins, xp: event.xp, level: event.level),
+      ),
+    );
   }
 
   Future<void> _onExpired(_AuthSessionExpired event, Emitter<AuthState> emit) async {

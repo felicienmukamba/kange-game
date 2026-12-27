@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/json.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../../multiplayer/domain/lockstep.dart';
 import 'board_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 class ConnectFourState {
   const ConnectFourState({required this.players, required this.cells, this.turn = 0, this.winner, this.line = const [], this.last});
@@ -63,14 +63,7 @@ class ConnectFourGame extends LockstepGame<ConnectFourState> {
     final cell = row * _cols + col;
     final cells = List.of(s.cells)..[cell] = s.turn;
     final line = _line(cells, cell);
-    return ConnectFourState(
-      players: s.players,
-      cells: cells,
-      turn: 1 - s.turn,
-      winner: line.isEmpty ? null : s.players[s.turn],
-      line: line,
-      last: cell,
-    );
+    return ConnectFourState(players: s.players, cells: cells, turn: 1 - s.turn, winner: line.isEmpty ? null : s.players[s.turn], line: line, last: cell);
   }
 
   static List<int> _line(List<int> cells, int cell) {
@@ -104,13 +97,13 @@ class ConnectFourGame extends LockstepGame<ConnectFourState> {
   (String, Json)? botMove(ConnectFourState s, String bot, SeededRandom random) {
     if (s.over || s.players[s.turn] != bot) return null;
     final me = s.turn;
-    var bestScore = -1 << 30;
+    var bestScore = -1000000000;
     final best = <int>[];
     for (final col in _order) {
       final row = s.dropRow(col);
       if (row < 0) continue;
       final cells = List.of(s.cells)..[row * _cols + col] = me;
-      final score = -_negamax(cells, 1 - me, row * _cols + col, 4, -1 << 30, 1 << 30);
+      final score = -_negamax(cells, 1 - me, row * _cols + col, 4, -1000000000, 1000000000);
       if (score > bestScore) {
         bestScore = score;
         best
@@ -130,7 +123,7 @@ class ConnectFourGame extends LockstepGame<ConnectFourState> {
     if (_line(cells, last).isNotEmpty) return -100000 - depth;
     if (!cells.contains(-1)) return 0;
     if (depth == 0) return _evaluate(cells, toMove);
-    var best = -1 << 30;
+    var best = -1000000000;
     for (final col in _order) {
       var row = -1;
       for (var r = ConnectFourState.rows - 1; r >= 0; r--) {
@@ -197,7 +190,7 @@ class _ConnectFourView extends StatelessWidget {
           me: view.me,
           winner: s.winner,
           draw: s.full && s.winner == null,
-          symbols: const ['🔴', '🟡'],
+          colors: _colors,
           passAndPlay: view.passAndPlay,
         ),
         Expanded(
@@ -217,7 +210,7 @@ class _ConnectFourView extends StatelessWidget {
                             behavior: HitTestBehavior.opaque,
                             onTap: canPlay && s.dropRow(c) >= 0
                                 ? () {
-                                    HapticFeedback.selectionClick();
+                                    Haptics.selectionClick();
                                     view.send('drop', {'col': c});
                                   }
                                 : null,
@@ -232,12 +225,10 @@ class _ConnectFourView extends StatelessWidget {
                                         decoration: BoxDecoration(
                                           shape: BoxShape.circle,
                                           color: switch (s.cells[r * ConnectFourState.cols + c]) {
-                                            -1 => AppColors.background,
+                                            -1 => AppColors.ink,
                                             final v => _colors[v],
                                           },
-                                          border: s.line.contains(r * ConnectFourState.cols + c)
-                                              ? Border.all(color: Colors.white, width: 3)
-                                              : null,
+                                          border: s.line.contains(r * ConnectFourState.cols + c) ? Border.all(color: Colors.white, width: 3) : null,
                                         ),
                                       ),
                                     ),

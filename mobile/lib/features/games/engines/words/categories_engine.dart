@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/utils/text_utils.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../engine/game_run.dart';
@@ -32,9 +33,7 @@ class _CategoriesEngineState extends State<CategoriesEngine> {
   @override
   void initState() {
     super.initState();
-    _lists = {
-      for (final e in widget.run.content.categories.entries) e.key: e.value.map(normalizeAnswer).toSet(),
-    };
+    _lists = {for (final e in widget.run.content.categories.entries) e.key: e.value.map(normalizeAnswer).toSet()};
     // Only letters that have an answer in every category.
     final candidates = 'ABCDEFGHIJKLMNOPRSTV'.split('').where((l) {
       final lower = l.toLowerCase();
@@ -74,12 +73,9 @@ class _CategoriesEngineState extends State<CategoriesEngine> {
   void _nextRound() {
     if (_round + 1 >= _letters.length) {
       final max = _letters.length * _lists.length;
-      widget.run.onFinish(GameOutcome(
-        score: _score,
-        rating: GameOutcome.ratingOf(_valid / max),
-        won: _valid >= max * 0.6,
-        summary: '$_valid réponses valides sur $max',
-      ));
+      widget.run.onFinish(
+        GameOutcome(score: _score, rating: GameOutcome.ratingOf(_valid / max), won: _valid >= max * 0.6, summary: '$_valid réponses valides sur $max'),
+      );
       return;
     }
     setState(() {
@@ -111,8 +107,8 @@ class _CategoriesEngineState extends State<CategoriesEngine> {
                     width: 84,
                     height: 84,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(24)),
-                    child: Text(_letter, style: const TextStyle(fontSize: 46, fontWeight: FontWeight.w900)),
+                    decoration: BoxDecoration(color: AppColors.volt, borderRadius: BorderRadius.circular(14)),
+                    child: Text(_letter, style: AppType.number(46, color: AppColors.onVolt)),
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -128,10 +124,7 @@ class _CategoriesEngineState extends State<CategoriesEngine> {
                         hintText: '$_letter…',
                         suffixIcon: _checked == null
                             ? null
-                            : Icon(
-                                _checked![cat]! ? Icons.check_circle : Icons.cancel,
-                                color: _checked![cat]! ? AppColors.success : AppColors.danger,
-                              ),
+                            : Icon(_checked![cat]! ? Icons.check_circle : Icons.cancel, color: _checked![cat]! ? AppColors.success : AppColors.danger),
                       ),
                     ),
                   ),

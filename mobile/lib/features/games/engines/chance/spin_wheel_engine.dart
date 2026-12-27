@@ -1,11 +1,13 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../common/dice.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Luck games, all built on a spinning wheel. Variants:
 /// * default — 5 spins, sum the points (💀 halves the total),
@@ -79,7 +81,7 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
         _to -= 2 * pi;
       }
       _c.forward(from: 0);
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
     }
   }
 
@@ -108,7 +110,7 @@ class _WheelState extends State<_Wheel> with SingleTickerProviderStateMixin {
               },
             ),
           ),
-          const Text('🔻', style: TextStyle(fontSize: 34)),
+          const Icon(Icons.arrow_drop_up_rounded, size: 48, color: AppColors.volt),
         ],
       ),
     );
@@ -128,13 +130,21 @@ class _WheelPainter extends CustomPainter {
     final seg = 2 * pi / n;
     for (var i = 0; i < n; i++) {
       final start = -pi / 2 + i * seg - seg / 2;
-      canvas.drawArc(Rect.fromCircle(center: center, radius: r), start, seg, true,
-          Paint()..color = AppColors.palette[i % AppColors.palette.length].withValues(alpha: 0.85));
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: r),
+        start,
+        seg,
+        true,
+        Paint()..color = AppColors.players[i % AppColors.players.length].withValues(alpha: 0.85),
+      );
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(i * seg);
       final tp = TextPainter(
-        text: TextSpan(text: labels[i], style: TextStyle(fontSize: n > 8 ? 13 : 16, fontWeight: FontWeight.w900, color: Colors.white)),
+        text: TextSpan(
+          text: labels[i],
+          style: TextStyle(fontFamily: AppType.display, fontSize: n > 8 ? 13 : 16, fontWeight: FontWeight.w700, color: AppColors.ink),
+        ),
         textDirection: TextDirection.ltr,
         maxLines: 2,
         textAlign: TextAlign.center,
@@ -143,11 +153,15 @@ class _WheelPainter extends CustomPainter {
       tp.dispose();
       canvas.restore();
     }
-    canvas.drawCircle(center, r, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..color = Colors.white);
-    canvas.drawCircle(center, 22, Paint()..color = AppColors.background);
+    canvas.drawCircle(
+      center,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..color = AppColors.ink,
+    );
+    canvas.drawCircle(center, 22, Paint()..color = AppColors.ink);
   }
 
   @override
@@ -168,24 +182,24 @@ class _PointsWheel extends StatefulWidget {
 class _PointsWheelState extends State<_PointsWheel> {
   static const _spins = 5;
   static const _points = [
-    _Segment('10', 10, AppColors.primary),
-    _Segment('50', 50, AppColors.secondary),
-    _Segment('20', 20, AppColors.accent),
-    _Segment('💀', -1, Colors.black),
+    _Segment('10', 10, AppColors.volt),
+    _Segment('50', 50, AppColors.sky),
+    _Segment('20', 20, AppColors.ember),
+    _Segment('KO', -1, AppColors.lineStrong),
     _Segment('100', 100, AppColors.gold),
     _Segment('5', 5, AppColors.success),
     _Segment('x2', -2, AppColors.warning),
-    _Segment('30', 30, AppColors.primary),
+    _Segment('30', 30, AppColors.volt),
   ];
   static const _loot = [
     _Segment('Commun', 10, AppColors.textMuted),
-    _Segment('Rare', 30, AppColors.secondary),
+    _Segment('Rare', 30, AppColors.sky),
     _Segment('Commun', 10, AppColors.textMuted),
-    _Segment('Épique', 60, Color(0xFFB45CFF)),
+    _Segment('Épique', 60, AppColors.lilac),
     _Segment('Commun', 10, AppColors.textMuted),
-    _Segment('Rare', 30, AppColors.secondary),
+    _Segment('Rare', 30, AppColors.sky),
     _Segment('LÉGENDAIRE', 150, AppColors.gold),
-    _Segment('Rare', 30, AppColors.secondary),
+    _Segment('Rare', 30, AppColors.sky),
   ];
   static const _badges = ['🎖️', '🏅', '💎', '🔮', '🪐', '🐉', '👑', '🦄'];
   static const _chaosRules = ['Points x3 ce tour !', 'Tu perds 20 points', 'Rejoue gratuitement', 'Vole 30 points à la banque', 'Rien ne se passe…'];
@@ -217,10 +231,10 @@ class _PointsWheelState extends State<_PointsWheel> {
         _log.add('${_badges[_rnd.nextInt(_badges.length)]} Badge ${s.label.toLowerCase()} (+${s.value})');
       } else if (s.value == -1) {
         _total ~/= 2;
-        _log.add('💀 Total divisé par 2');
+        _log.add('Total divisé par 2');
       } else if (s.value == -2) {
         _total *= 2;
-        _log.add('✨ Total doublé !');
+        _log.add('Total doublé !');
       } else {
         var gain = s.value;
         if (widget.chaos) {
@@ -232,7 +246,7 @@ class _PointsWheelState extends State<_PointsWheel> {
             _ => gain,
           };
           if (rule == 'Rejoue gratuitement') _spinId--;
-          _log.add('🌀 $rule → ${gain >= 0 ? '+' : ''}$gain');
+          _log.add('$rule → ${gain >= 0 ? '+' : ''}$gain');
         } else {
           _log.add('+$gain');
         }
@@ -242,13 +256,15 @@ class _PointsWheelState extends State<_PointsWheel> {
     if (_spinId >= _spins) {
       Future<void>.delayed(const Duration(milliseconds: 900), () {
         if (!mounted) return;
-        widget.run.onFinish(GameOutcome(
-          score: _total,
-          rating: GameOutcome.ratingOf(_total / (widget.loot ? 250 : 300)),
-          won: _total >= (widget.loot ? 150 : 200),
-          summary: widget.loot ? 'Valeur du butin : $_total' : 'Total : $_total points',
-          details: _log,
-        ));
+        widget.run.onFinish(
+          GameOutcome(
+            score: _total,
+            rating: GameOutcome.ratingOf(_total / (widget.loot ? 250 : 300)),
+            won: _total >= (widget.loot ? 150 : 200),
+            summary: widget.loot ? 'Valeur du butin : $_total' : 'Total : $_total points',
+            details: _log,
+          ),
+        );
       });
     }
   }
@@ -265,12 +281,7 @@ class _PointsWheelState extends State<_PointsWheel> {
               children: [
                 Expanded(
                   child: Center(
-                    child: _Wheel(
-                      segments: [for (final s in _segments) s.label],
-                      target: _target,
-                      spinId: _spinId,
-                      onStopped: _stopped,
-                    ),
+                    child: _Wheel(segments: [for (final s in _segments) s.label], target: _target, spinId: _spinId, onStopped: _stopped),
                   ),
                 ),
                 SizedBox(
@@ -280,7 +291,7 @@ class _PointsWheelState extends State<_PointsWheel> {
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _spinning || _spinId >= _spins ? null : _spin,
-                  child: Text(widget.loot ? '🎁 Ouvrir une box (${_spins - _spinId})' : '🎡 Tourner (${_spins - _spinId})'),
+                  child: Text(widget.loot ? 'Ouvrir une box (${_spins - _spinId})' : 'Tourner (${_spins - _spinId})'),
                 ),
                 const SizedBox(height: 24),
               ],
@@ -306,9 +317,9 @@ class _PickerWheelState extends State<_PickerWheel> {
   late final _rnd = widget.run.random();
   late final String _variant = widget.run.game.cfgStr('variant') ?? 'games';
   late final List<String> _labels = switch (_variant) {
-    'mission' => const ['🎯', '⚡', '🧠', '🏆', '🔥', '🎲', '💎', '🚀'],
-    'quiz' => const ['⚽ Foot', '🍥 Manga', '🌍 Afrique', '🎵 Musique', '🔬 Science', '📜 Histoire', '🎮 Gaming', '🗺️ Géo'],
-    _ => const ['🧠 Quiz', '⚡ Réflexes', '🎨 Dessin', '🧩 Puzzle', '😂 Défi fun', '🎲 Hasard', '🕹️ Arcade', '🎤 Talent'],
+    'mission' => const ['Viser', 'Vitesse', 'Cerveau', 'Trophée', 'Feu', 'Hasard', 'Bonus', 'Fusée'],
+    'quiz' => const ['Foot', 'Manga', 'Afrique', 'Musique', 'Science', 'Histoire', 'Gaming', 'Géo'],
+    _ => const ['Quiz', 'Réflexes', 'Dessin', 'Puzzle', 'Défi fun', 'Hasard', 'Arcade', 'Talent'],
   };
   int _spinId = 0;
   int _target = 0;
@@ -317,10 +328,10 @@ class _PickerWheelState extends State<_PickerWheel> {
   static const _quizTopics = ['football', 'manga', 'afrique', 'musique', 'science', 'histoire', 'gaming', 'geo'];
 
   void _spin() => setState(() {
-        _target = _rnd.nextInt(_labels.length);
-        _spinId++;
-        _result = null;
-      });
+    _target = _rnd.nextInt(_labels.length);
+    _spinId++;
+    _result = null;
+  });
 
   void _stopped() {
     final content = widget.run.content;
@@ -328,10 +339,10 @@ class _PickerWheelState extends State<_PickerWheel> {
       _result = switch (_variant) {
         'mission' => content.missions[_rnd.nextInt(content.missions.length)],
         'quiz' => (() {
-            final q = content.quizTopic(_quizTopics[_target]);
-            final item = q[_rnd.nextInt(q.length)];
-            return '${item.question}\n\n👉 ${item.options[item.answer]}';
-          })(),
+          final q = content.quizTopic(_quizTopics[_target]);
+          final item = q[_rnd.nextInt(q.length)];
+          return '${item.question}\n\nRéponse : ${item.options[item.answer]}';
+        })(),
         _ => 'Ton défi : ${_labels[_target]} ! Lance un jeu de cette famille depuis le catalogue.',
       };
     });
@@ -347,15 +358,13 @@ class _PickerWheelState extends State<_PickerWheel> {
             maxWidth: 440,
             child: Column(
               children: [
-                Expanded(child: Center(child: _Wheel(segments: _labels, target: _target, spinId: _spinId, onStopped: _stopped))),
-                if (_result != null) ...[
-                  PromptCard(text: _result!, fontSize: 17),
-                  const SizedBox(height: 12),
-                ],
-                FilledButton(
-                  onPressed: _spin,
-                  child: Text(_spinId == 0 ? '🎡 Lancer la roue' : '🔁 Relancer'),
+                Expanded(
+                  child: Center(
+                    child: _Wheel(segments: _labels, target: _target, spinId: _spinId, onStopped: _stopped),
+                  ),
                 ),
+                if (_result != null) ...[PromptCard(text: _result!, fontSize: 17), const SizedBox(height: 12)],
+                FilledButton(onPressed: _spin, child: Text(_spinId == 0 ? 'Lancer la roue' : 'Relancer')),
                 const SizedBox(height: 8),
                 if (_result != null)
                   OutlinedButton(
@@ -383,7 +392,6 @@ class _DiceGame extends StatefulWidget {
 
 class _DiceGameState extends State<_DiceGame> {
   static const _turns = 6;
-  static const _faces = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
   late final _rnd = widget.run.random();
   int _turn = 0;
@@ -394,11 +402,11 @@ class _DiceGameState extends State<_DiceGame> {
 
   void _roll() {
     final v = _rnd.nextInt(6) + 1;
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     setState(() {
       _face = v;
       if (v == 1) {
-        _message = '💥 Un 1 ! Le pot de $_pot est perdu.';
+        _message = 'Un 1 ! Le pot de $_pot est perdu.';
         _pot = 0;
         _endTurn();
       } else {
@@ -411,7 +419,7 @@ class _DiceGameState extends State<_DiceGame> {
   void _hold() {
     setState(() {
       _bank += _pot;
-      _message = '🏦 $_pot points sécurisés';
+      _message = '$_pot points sécurisés';
       _pot = 0;
       _endTurn();
     });
@@ -422,12 +430,7 @@ class _DiceGameState extends State<_DiceGame> {
     if (_turn >= _turns) {
       Future<void>.delayed(const Duration(milliseconds: 900), () {
         if (!mounted) return;
-        widget.run.onFinish(GameOutcome(
-          score: _bank,
-          rating: GameOutcome.ratingOf(_bank / 90),
-          won: _bank >= 60,
-          summary: '$_bank points en $_turns tours',
-        ));
+        widget.run.onFinish(GameOutcome(score: _bank, rating: GameOutcome.ratingOf(_bank / 90), won: _bank >= 60, summary: '$_bank points en $_turns tours'));
       });
     }
   }
@@ -443,18 +446,35 @@ class _DiceGameState extends State<_DiceGame> {
             child: Column(
               children: [
                 const Spacer(),
-                Text(_face == null ? '🎲' : _faces[_face! - 1], style: const TextStyle(fontSize: 120)),
+                DiceFace(value: _face, size: 120),
+                const SizedBox(height: 16),
                 Text('Pot : $_pot', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
-                SizedBox(height: 26, child: _message == null ? null : Text(_message!, style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700))),
+                SizedBox(
+                  height: 26,
+                  child: _message == null
+                      ? null
+                      : Text(
+                          _message!,
+                          style: const TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700),
+                        ),
+                ),
                 const Spacer(),
-                const Text('Lance pour remplir le pot. Un 1 fait tout perdre : encaisse à temps !', textAlign: TextAlign.center, style: TextStyle(color: AppColors.textMuted)),
+                const Text(
+                  'Lance pour remplir le pot. Un 1 fait tout perdre : encaisse à temps !',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textMuted),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: FilledButton(onPressed: done ? null : _roll, child: const Text('🎲 Lancer'))),
+                    Expanded(
+                      child: FilledButton(onPressed: done ? null : _roll, child: const Text('Lancer')),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: OutlinedButton(onPressed: done || _pot == 0 ? null : _hold, child: const Text('🏦 Encaisser'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: done || _pot == 0 ? null : _hold, child: const Text('Encaisser')),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -498,21 +518,18 @@ class _HighLowGameState extends State<_HighLowGame> {
       _suit = _rnd.nextInt(4);
       if (right) {
         _streak++;
-        HapticFeedback.lightImpact();
+        Haptics.lightImpact();
       } else {
         _lost = true;
-        HapticFeedback.heavyImpact();
+        Haptics.heavyImpact();
       }
     });
     if (!right) {
       Future<void>.delayed(const Duration(milliseconds: 1000), () {
         if (!mounted) return;
-        widget.run.onFinish(GameOutcome(
-          score: _streak * 10,
-          rating: GameOutcome.ratingOf(_streak / 10),
-          won: _streak >= 6,
-          summary: 'Série de $_streak bonnes prédictions',
-        ));
+        widget.run.onFinish(
+          GameOutcome(score: _streak * 10, rating: GameOutcome.ratingOf(_streak / 10), won: _streak >= 6, summary: 'Série de $_streak bonnes prédictions'),
+        );
       });
     }
   }
@@ -541,8 +558,10 @@ class _HighLowGameState extends State<_HighLowGame> {
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: _lost ? AppColors.danger : Colors.white, width: 4),
                     ),
-                    child: Text('${_names[_card]}${_suits[_suit]}',
-                        style: TextStyle(fontSize: 56, fontWeight: FontWeight.w900, color: red ? AppColors.danger : Colors.black)),
+                    child: Text(
+                      '${_names[_card]}${_suits[_suit]}',
+                      style: TextStyle(fontSize: 56, fontWeight: FontWeight.w900, color: red ? AppColors.danger : Colors.black),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -552,9 +571,13 @@ class _HighLowGameState extends State<_HighLowGame> {
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: FilledButton(onPressed: () => _guess(false), child: const Text('⬇️ Plus basse'))),
+                    Expanded(
+                      child: FilledButton(onPressed: () => _guess(false), child: const Text('Plus basse')),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: FilledButton(onPressed: () => _guess(true), child: const Text('⬆️ Plus haute'))),
+                    Expanded(
+                      child: FilledButton(onPressed: () => _guess(true), child: const Text('Plus haute')),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),

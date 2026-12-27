@@ -111,7 +111,11 @@ class Sudoku {
   final List<int> puzzle;
 
   static Sudoku generate(SeededRandom rnd, {int size = 4}) {
-    final (br, bc) = switch (size) { 9 => (3, 3), 6 => (2, 3), _ => (2, 2) };
+    final (br, bc) = switch (size) {
+      9 => (3, 3),
+      6 => (2, 3),
+      _ => (2, 2),
+    };
     final n = br * bc;
     // Base pattern then shuffle digits, rows within bands and columns within stacks.
     int pattern(int r, int c) => (bc * (r % br) + r ~/ br + c) % n;
@@ -132,12 +136,19 @@ class Sudoku {
 
     final rows = shuffledGroups(n ~/ br, br);
     final cols = shuffledGroups(n ~/ bc, bc);
-    final solution = [for (final r in rows) for (final c in cols) digits[pattern(r, c)]];
+    final solution = [
+      for (final r in rows)
+        for (final c in cols) digits[pattern(r, c)],
+    ];
 
     final puzzle = List.of(solution);
     final cells = List.generate(n * n, (i) => i);
     rnd.shuffle(cells);
-    final blanks = switch (n) { 9 => 46, 6 => 18, _ => 8 };
+    final blanks = switch (n) {
+      9 => 46,
+      6 => 18,
+      _ => 8,
+    };
     for (final cell in cells.take(blanks)) {
       puzzle[cell] = 0;
     }
@@ -203,12 +214,7 @@ class SlidingBoard {
 
   List<int> movable() {
     final h = hole, r = h ~/ size, c = h % size;
-    return [
-      if (r > 0) h - size,
-      if (r < size - 1) h + size,
-      if (c > 0) h - 1,
-      if (c < size - 1) h + 1,
-    ];
+    return [if (r > 0) h - size, if (r < size - 1) h + size, if (c > 0) h - 1, if (c < size - 1) h + 1];
   }
 
   /// Moves the tile at [index] into the hole if adjacent.

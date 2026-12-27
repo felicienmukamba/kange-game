@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
 import 'puzzle_logic.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Sliding tile puzzle ("taquin"), 3×3 by default (`size` 3-5).
 class SlidingEngine extends StatefulWidget {
@@ -25,19 +26,25 @@ class _SlidingEngineState extends State<SlidingEngine> {
 
   void _tap(int index) {
     if (_done || !_board.move(index)) return;
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() => _moves++);
     if (_board.isSolved) {
       _done = true;
       _watch.stop();
       final seconds = _watch.elapsed.inSeconds;
-      final par = switch (_size) { 3 => 60, 4 => 240, _ => 600 };
-      widget.run.onFinish(GameOutcome(
-        score: (par * 50 ~/ (seconds + 1) + 500 ~/ (_moves ~/ 10 + 1)).clamp(10, 100000),
-        rating: GameOutcome.ratingOf(par / (seconds + par / 2)),
-        won: true,
-        summary: 'Résolu en $_moves coups et $seconds s',
-      ));
+      final par = switch (_size) {
+        3 => 60,
+        4 => 240,
+        _ => 600,
+      };
+      widget.run.onFinish(
+        GameOutcome(
+          score: (par * 50 ~/ (seconds + 1) + 500 ~/ (_moves ~/ 10 + 1)).clamp(10, 100000),
+          rating: GameOutcome.ratingOf(par / (seconds + par / 2)),
+          won: true,
+          summary: 'Résolu en $_moves coups et $seconds s',
+        ),
+      );
     }
   }
 
@@ -45,7 +52,10 @@ class _SlidingEngineState extends State<SlidingEngine> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GameHud(score: _moves, extra: const Text('coups', style: TextStyle(color: AppColors.textMuted))),
+        GameHud(
+          score: _moves,
+          extra: const Text('coups', style: TextStyle(color: AppColors.textMuted)),
+        ),
         Expanded(
           child: EngineBody(
             maxWidth: 460,
@@ -73,11 +83,14 @@ class _SlidingEngineState extends State<SlidingEngine> {
                                   child: Container(
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      gradient: _board.tiles[i] == i + 1 ? null : AppColors.primaryGradient,
-                                      color: AppColors.success.withValues(alpha: 0.5),
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: _board.tiles[i] == i + 1 ? AppColors.tint(AppColors.volt, 0.2) : AppColors.surfaceHigher,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(color: _board.tiles[i] == i + 1 ? AppColors.volt : AppColors.lineStrong),
                                     ),
-                                    child: Text('${_board.tiles[i]}', style: TextStyle(fontSize: cell * 0.36, fontWeight: FontWeight.w900)),
+                                    child: Text(
+                                      '${_board.tiles[i]}',
+                                      style: AppType.number(cell * 0.36, color: _board.tiles[i] == i + 1 ? AppColors.volt : AppColors.text),
+                                    ),
                                   ),
                                 ),
                               ),

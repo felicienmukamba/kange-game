@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/text_utils.dart';
@@ -9,6 +8,7 @@ import '../../../../core/widgets/countdown_bar.dart';
 import '../../domain/content.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Free-text guessing with progressive clues (emoji riddles, 3 indices, devinettes,
 /// enquêtes, traductions…). Options: `pack`, `count`, `time`.
@@ -60,7 +60,7 @@ class _GuessEngineState extends State<GuessEngine> {
     final guess = _input.text;
     if (guess.trim().isEmpty) return;
     if (answerMatches(guess, _item.accepted)) {
-      HapticFeedback.lightImpact();
+      Haptics.lightImpact();
       final points = (40 - _clues * 10 - (_letterHint ? 5 : 0)).clamp(5, 30);
       setState(() {
         _result = true;
@@ -69,7 +69,7 @@ class _GuessEngineState extends State<GuessEngine> {
       });
       _advance();
     } else {
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       setState(() => _shake = !_shake);
       _input.selection = TextSelection(baseOffset: 0, extentOffset: _input.text.length);
     }
@@ -85,12 +85,14 @@ class _GuessEngineState extends State<GuessEngine> {
     _next = Timer(const Duration(milliseconds: 1600), () {
       if (!mounted) return;
       if (_index + 1 >= _items.length) {
-        widget.run.onFinish(GameOutcome(
-          score: _score,
-          rating: GameOutcome.ratingOf(_found / _items.length),
-          won: _found >= (_items.length * 0.6).ceil(),
-          summary: '$_found trouvé${_found > 1 ? 's' : ''} sur ${_items.length}',
-        ));
+        widget.run.onFinish(
+          GameOutcome(
+            score: _score,
+            rating: GameOutcome.ratingOf(_found / _items.length),
+            won: _found >= (_items.length * 0.6).ceil(),
+            summary: '$_found trouvé${_found > 1 ? 's' : ''} sur ${_items.length}',
+          ),
+        );
         return;
       }
       setState(() {
@@ -106,7 +108,12 @@ class _GuessEngineState extends State<GuessEngine> {
 
   String get _mask {
     final a = _item.answer;
-    return a.split('').asMap().entries.map((e) => e.value == ' ' || e.value == '-' || e.value == "'" ? e.value : (e.key == 0 ? e.value.toUpperCase() : '_')).join(' ');
+    return a
+        .split('')
+        .asMap()
+        .entries
+        .map((e) => e.value == ' ' || e.value == '-' || e.value == "'" ? e.value : (e.key == 0 ? e.value.toUpperCase() : '_'))
+        .join(' ');
   }
 
   @override
@@ -134,14 +141,17 @@ class _GuessEngineState extends State<GuessEngine> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Center(
-                      child: Text(_mask, style: const TextStyle(fontSize: 20, letterSpacing: 2, fontWeight: FontWeight.w800, color: AppColors.secondary)),
+                      child: Text(
+                        _mask,
+                        style: const TextStyle(fontSize: 20, letterSpacing: 2, fontWeight: FontWeight.w800, color: AppColors.sky),
+                      ),
                     ),
                   ),
                 if (_result != null)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Center(
-                      child: FeedbackBanner(text: _result! ? '✅ Bravo : ${item.answer}' : '💡 C\'était : ${item.answer}', positive: _result!),
+                      child: FeedbackBanner(text: _result! ? 'Bravo : ${item.answer}' : 'C\'était : ${item.answer}', positive: _result!),
                     ),
                   )
                 else ...[
@@ -167,12 +177,16 @@ class _GuessEngineState extends State<GuessEngine> {
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: _clues < item.clues.length ? () => setState(() => _clues++) : (_letterHint ? null : () => setState(() => _letterHint = true)),
-                          child: Text(_clues < item.clues.length ? '💡 Indice (-10)' : '🔤 1re lettre (-5)'),
+                          onPressed: _clues < item.clues.length
+                              ? () => setState(() => _clues++)
+                              : (_letterHint ? null : () => setState(() => _letterHint = true)),
+                          child: Text(_clues < item.clues.length ? 'Indice (-10)' : '1re lettre (-5)'),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Expanded(child: OutlinedButton(onPressed: _giveUp, child: const Text('🏳️ Passer'))),
+                      Expanded(
+                        child: OutlinedButton(onPressed: _giveUp, child: const Text('Passer')),
+                      ),
                     ],
                   ),
                 ],

@@ -2,11 +2,12 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Perfect timing. Default: stop the sweeping cursor in the centre zone (10 rounds,
 /// faster each time). Variant `hold`: hold the button for exactly the target duration.
@@ -74,23 +75,18 @@ class _TimingEngineState extends State<TimingEngine> with SingleTickerProviderSt
   }
 
   void _record(int accuracy) {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     final points = accuracy >= 95 ? 30 : (accuracy >= 80 ? 20 : (accuracy >= 60 ? 10 : 0));
     setState(() {
       _accuracies.add(accuracy);
       _score += points;
-      _feedback = accuracy >= 95 ? '🎯 PARFAIT' : (accuracy >= 80 ? '👍 Très bien' : (accuracy >= 60 ? '😐 Moyen' : '❌ Raté'));
+      _feedback = accuracy >= 95 ? 'PARFAIT' : (accuracy >= 80 ? 'Très bien' : (accuracy >= 60 ? 'Moyen' : 'Raté'));
     });
     _next = Timer(const Duration(milliseconds: 800), () {
       if (!mounted) return;
       if (_round + 1 >= _rounds) {
         final avg = _accuracies.reduce((a, b) => a + b) ~/ _accuracies.length;
-        widget.run.onFinish(GameOutcome(
-          score: _score,
-          rating: avg,
-          won: avg >= 80,
-          summary: 'Précision moyenne : $avg %',
-        ));
+        widget.run.onFinish(GameOutcome(score: _score, rating: avg, won: avg >= 80, summary: 'Précision moyenne : $avg %'));
       } else {
         setState(() {
           _round++;
@@ -142,7 +138,7 @@ class _TimingEngineState extends State<TimingEngine> with SingleTickerProviderSt
                       _holdWatch
                         ..reset()
                         ..start();
-                      HapticFeedback.selectionClick();
+                      Haptics.selectionClick();
                     } else {
                       _tap();
                     }
@@ -159,8 +155,8 @@ class _TimingEngineState extends State<TimingEngine> with SingleTickerProviderSt
                     width: 170,
                     height: 170,
                     alignment: Alignment.center,
-                    decoration: const BoxDecoration(gradient: AppColors.primaryGradient, shape: BoxShape.circle),
-                    child: Text(_hold ? 'MAINTENIR' : 'STOP', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+                    decoration: const BoxDecoration(color: AppColors.volt, shape: BoxShape.circle),
+                    child: Text(_hold ? 'MAINTENIR' : 'STOP', style: AppType.number(22, color: AppColors.onVolt)),
                   ),
                 ),
                 const SizedBox(height: 32),
@@ -186,7 +182,7 @@ class _SweepPainter extends CustomPainter {
     if (beat) {
       // A pulse that peaks at the beat (value 0/1).
       final pulse = 1 - min(value, 1 - value) * 2;
-      canvas.drawCircle(size.center(Offset.zero), 10 + 26 * pulse, Paint()..color = AppColors.accent.withValues(alpha: 0.3 + 0.7 * pulse));
+      canvas.drawCircle(size.center(Offset.zero), 10 + 26 * pulse, Paint()..color = AppColors.ember.withValues(alpha: 0.3 + 0.7 * pulse));
       return;
     }
     final zone = Rect.fromCenter(center: size.center(Offset.zero), width: size.width * 0.1, height: size.height);

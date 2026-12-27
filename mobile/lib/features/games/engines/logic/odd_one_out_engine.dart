@@ -1,12 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// "Trouve l'intrus": spot the one emoji that differs. The grid grows every
 /// two finds (3×3 → 7×7). 45 seconds; wrong taps cost 2 seconds of score.
@@ -47,13 +47,13 @@ class _OddOneOutEngineState extends State<OddOneOutEngine> {
   void _tap(int i) {
     if (_done) return;
     if (i == _odd) {
-      HapticFeedback.lightImpact();
+      Haptics.lightImpact();
       setState(() {
         _found++;
         _next();
       });
     } else {
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       setState(() => _misses++);
     }
   }
@@ -62,13 +62,15 @@ class _OddOneOutEngineState extends State<OddOneOutEngine> {
     if (_done) return;
     _done = true;
     final score = max(0, _found * 10 - _misses * 3);
-    widget.run.onFinish(GameOutcome(
-      score: score,
-      rating: GameOutcome.ratingOf(score / 150),
-      won: _found >= 12,
-      summary: '$_found intrus trouvés',
-      details: ['Erreurs : $_misses'],
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        score: score,
+        rating: GameOutcome.ratingOf(score / 150),
+        won: _found >= 12,
+        summary: '$_found intrus trouvés',
+        details: ['Erreurs : $_misses'],
+      ),
+    );
   }
 
   @override
@@ -77,8 +79,14 @@ class _OddOneOutEngineState extends State<OddOneOutEngine> {
     final side = _side;
     return Column(
       children: [
-        GameHud(score: _found * 10 - _misses * 3, timer: CountdownBar(duration: _limit, onElapsed: _finish)),
-        const Text('Touche l\'intrus !', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textMuted)),
+        GameHud(
+          score: _found * 10 - _misses * 3,
+          timer: CountdownBar(duration: _limit, onElapsed: _finish),
+        ),
+        const Text(
+          'Touche l\'intrus !',
+          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.textMuted),
+        ),
         Expanded(
           child: EngineBody(
             maxWidth: 480,

@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../../../core/widgets/countdown_bar.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Unscramble as many words as possible in 90 seconds by tapping letter tiles.
 class AnagramEngine extends StatefulWidget {
@@ -66,7 +67,7 @@ class _AnagramEngineState extends State<AnagramEngine> {
   void _tap(int i) {
     if (_done || _picked.contains(i)) return;
     setState(() => _picked.add(i));
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     if (_picked.length == _tiles.length) {
       final attempt = _picked.map((p) => _tiles[p]).join();
       if (attempt == _word) {
@@ -76,39 +77,44 @@ class _AnagramEngineState extends State<AnagramEngine> {
           _index++;
           _load();
         });
-        HapticFeedback.lightImpact();
+        Haptics.lightImpact();
       } else {
         setState(() {
           _flash = true;
           _picked.clear();
         });
         _flashTimer = Timer(const Duration(milliseconds: 400), () => mounted ? setState(() => _flash = false) : null);
-        HapticFeedback.heavyImpact();
+        Haptics.heavyImpact();
       }
     }
   }
 
   void _skip() => setState(() {
-        _index++;
-        _load();
-      });
+    _index++;
+    _load();
+  });
 
   void _finish() {
     if (_done) return;
     _done = true;
-    widget.run.onFinish(GameOutcome(
-      score: _score,
-      rating: GameOutcome.ratingOf(_found / 8),
-      won: _found >= 5,
-      summary: '$_found mot${_found > 1 ? 's' : ''} retrouvé${_found > 1 ? 's' : ''}',
-    ));
+    widget.run.onFinish(
+      GameOutcome(
+        score: _score,
+        rating: GameOutcome.ratingOf(_found / 8),
+        won: _found >= 5,
+        summary: '$_found mot${_found > 1 ? 's' : ''} retrouvé${_found > 1 ? 's' : ''}',
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        GameHud(score: _score, timer: CountdownBar(duration: _limit, onElapsed: _finish)),
+        GameHud(
+          score: _score,
+          timer: CountdownBar(duration: _limit, onElapsed: _finish),
+        ),
         Expanded(
           child: EngineBody(
             child: Column(
@@ -124,7 +130,7 @@ class _AnagramEngineState extends State<AnagramEngine> {
                         height: 46,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          border: Border(bottom: BorderSide(color: _flash ? AppColors.danger : AppColors.primary, width: 3)),
+                          border: Border(bottom: BorderSide(color: _flash ? AppColors.danger : AppColors.volt, width: 3)),
                         ),
                         child: Text(i < _picked.length ? _tiles[_picked[i]] : '', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
                       ),
@@ -146,8 +152,8 @@ class _AnagramEngineState extends State<AnagramEngine> {
                             width: 52,
                             height: 52,
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(gradient: AppColors.primaryGradient, borderRadius: BorderRadius.circular(12)),
-                            child: Text(_tiles[i], style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+                            decoration: BoxDecoration(color: AppColors.volt, borderRadius: BorderRadius.circular(10)),
+                            child: Text(_tiles[i], style: AppType.number(24, color: AppColors.onVolt)),
                           ),
                         ),
                       ),
@@ -164,7 +170,9 @@ class _AnagramEngineState extends State<AnagramEngine> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    Expanded(child: OutlinedButton(onPressed: _skip, child: const Text('⏭️ Passer'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: _skip, child: const Text('⏭️ Passer')),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),

@@ -1,12 +1,12 @@
 import 'package:chess/chess.dart' as ch;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/json.dart';
 import '../../../../core/utils/seeded_random.dart';
 import '../../../multiplayer/domain/lockstep.dart';
 import 'board_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 class ChessState {
   const ChessState({required this.players, required this.fen, this.lastFrom, this.lastTo, this.winner, this.draw = false, this.moves = 0});
@@ -69,7 +69,7 @@ class ChessGame extends LockstepGame<ChessState> {
 
   static int _material(ch.Chess board, ch.Color side) {
     var total = 0;
-    for (final sq in ch.Chess.SQUARES.keys) {
+    for (final sq in ch.Chess.SQUARES.keys.cast<String>()) {
       final p = board.get(sq);
       if (p == null) continue;
       final v = _values[p.type.name] ?? 0;
@@ -85,7 +85,7 @@ class ChessGame extends LockstepGame<ChessState> {
     final side = board.turn;
     final moves = board.generate_moves();
     if (moves.isEmpty) return null;
-    var bestScore = -1 << 20;
+    var bestScore = -1000000000;
     final best = <ch.Move>[];
     for (final m in moves) {
       board.make_move(m);
@@ -94,7 +94,7 @@ class ChessGame extends LockstepGame<ChessState> {
         score = 1000;
       } else {
         // Assume the opponent replies with its best material capture.
-        var worst = 1 << 20;
+        var worst = 1000000000;
         final replies = board.generate_moves();
         if (replies.isEmpty) {
           worst = board.in_check ? 1000 : 0;
@@ -135,14 +135,7 @@ class _ChessView extends StatefulWidget {
 }
 
 class _ChessViewState extends State<_ChessView> {
-  static const _glyphs = {
-    'k': ('♔', '♚'),
-    'q': ('♕', '♛'),
-    'r': ('♖', '♜'),
-    'b': ('♗', '♝'),
-    'n': ('♘', '♞'),
-    'p': ('♙', '♟'),
-  };
+  static const _glyphs = {'k': ('♔', '♚'), 'q': ('♕', '♛'), 'r': ('♖', '♜'), 'b': ('♗', '♝'), 'n': ('♘', '♞'), 'p': ('♙', '♟')};
 
   String? _selected;
 
@@ -170,8 +163,20 @@ class _ChessViewState extends State<_ChessView> {
 
     return Column(
       children: [
-        TurnBanner(players: s.players, current: current, me: view.me, winner: s.winner, draw: s.draw, symbols: const ['⬜', '⬛'], passAndPlay: view.passAndPlay),
-        if (inCheck) const Text('⚠️ Échec !', style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w900)),
+        TurnBanner(
+          players: s.players,
+          current: current,
+          me: view.me,
+          winner: s.winner,
+          draw: s.draw,
+          colors: const [Color(0xFFF5F5F5), Color(0xFF1F1F1F)],
+          passAndPlay: view.passAndPlay,
+        ),
+        if (inCheck)
+          const Text(
+            'Échec !',
+            style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w900),
+          ),
         Expanded(
           child: Center(
             child: Padding(
@@ -193,7 +198,7 @@ class _ChessViewState extends State<_ChessView> {
                       onTap: () {
                         if (!canPlay) return;
                         if (targets.contains(sq)) {
-                          HapticFeedback.selectionClick();
+                          Haptics.selectionClick();
                           view.send('move', {'from': _selected!, 'to': sq, 'promotion': 'q'});
                         } else if (piece != null && piece.color == board.turn) {
                           setState(() => _selected = sq);
@@ -202,10 +207,10 @@ class _ChessViewState extends State<_ChessView> {
                       child: Container(
                         decoration: BoxDecoration(
                           color: sq == _selected
-                              ? AppColors.secondary.withValues(alpha: 0.6)
+                              ? AppColors.sky.withValues(alpha: 0.6)
                               : last
-                                  ? AppColors.warning.withValues(alpha: 0.45)
-                                  : (light ? const Color(0xFFEEEED2) : const Color(0xFF769656)),
+                              ? AppColors.warning.withValues(alpha: 0.45)
+                              : (light ? const Color(0xFFEEEED2) : const Color(0xFF769656)),
                         ),
                         child: Stack(
                           alignment: Alignment.center,

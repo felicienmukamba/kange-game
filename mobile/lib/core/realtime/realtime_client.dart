@@ -22,15 +22,11 @@ typedef MessageHandler = void Function(Json message);
 /// * Buffers a few outgoing frames while offline and flushes them on reconnect.
 /// * Feeds `serverTime` fields into [clock].
 class RealtimeClient {
-  RealtimeClient({
-    required String url,
-    required TokenStorage tokens,
-    ServerClock? clock,
-    StompClient Function(StompConfig config)? clientFactory,
-  })  : _url = url,
-        _tokens = tokens,
-        clock = clock ?? ServerClock(),
-        _factory = clientFactory ?? ((config) => StompClient(config: config));
+  RealtimeClient({required String url, required TokenStorage tokens, ServerClock? clock, StompClient Function(StompConfig config)? clientFactory})
+    : _url = url,
+      _tokens = tokens,
+      clock = clock ?? ServerClock(),
+      _factory = clientFactory ?? ((config) => StompClient(config: config));
 
   static const _maxQueued = 50;
   static const _heartbeat = Duration(seconds: 10);
@@ -116,23 +112,25 @@ class RealtimeClient {
       return;
     }
     final headers = {'Authorization': 'Bearer $token'};
-    final client = _factory(StompConfig(
-      url: _url,
-      // Reconnection is handled here, with backoff and a fresh token each time.
-      reconnectDelay: Duration.zero,
-      heartbeatIncoming: _heartbeat,
-      heartbeatOutgoing: _heartbeat,
-      connectionTimeout: const Duration(seconds: 10),
-      stompConnectHeaders: headers,
-      webSocketConnectHeaders: headers,
-      onConnect: (_) => _onConnected(),
-      onWebSocketDone: _onLost,
-      onWebSocketError: (_) => _onLost(),
-      onStompError: (frame) {
-        debugPrint('[realtime] STOMP error: ${frame.body}');
-        _onLost();
-      },
-    ));
+    final client = _factory(
+      StompConfig(
+        url: _url,
+        // Reconnection is handled here, with backoff and a fresh token each time.
+        reconnectDelay: Duration.zero,
+        heartbeatIncoming: _heartbeat,
+        heartbeatOutgoing: _heartbeat,
+        connectionTimeout: const Duration(seconds: 10),
+        stompConnectHeaders: headers,
+        webSocketConnectHeaders: headers,
+        onConnect: (_) => _onConnected(),
+        onWebSocketDone: _onLost,
+        onWebSocketError: (_) => _onLost(),
+        onStompError: (frame) {
+          debugPrint('[realtime] STOMP error: ${frame.body}');
+          _onLost();
+        },
+      ),
+    );
     _client = client;
     client.activate();
   }

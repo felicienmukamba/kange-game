@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/content.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// "Devine avant la révélation": an emoji starts as a few huge pixels and sharpens
 /// over [_revealTime]. The earlier you answer, the more points.
@@ -72,16 +72,18 @@ class _PixelRevealEngineState extends State<PixelRevealEngine> with SingleTicker
         _score += 10 + (20 * (1 - _reveal.value)).round();
       }
     });
-    right ? HapticFeedback.lightImpact() : HapticFeedback.heavyImpact();
+    right ? Haptics.lightImpact() : Haptics.heavyImpact();
     _next = Timer(const Duration(milliseconds: 1300), () {
       if (!mounted) return;
       if (_index + 1 >= _items.length) {
-        widget.run.onFinish(GameOutcome(
-          score: _score,
-          rating: GameOutcome.ratingOf(_score / (_items.length * 30)),
-          won: _found >= 6,
-          summary: '$_found / ${_items.length} trouvés',
-        ));
+        widget.run.onFinish(
+          GameOutcome(
+            score: _score,
+            rating: GameOutcome.ratingOf(_score / (_items.length * 30)),
+            won: _found >= 6,
+            summary: '$_found / ${_items.length} trouvés',
+          ),
+        );
         return;
       }
       setState(() {
@@ -109,7 +111,7 @@ class _PixelRevealEngineState extends State<PixelRevealEngine> with SingleTicker
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: AppColors.line),
                     ),
                     child: RepaintBoundary(
                       child: AnimatedBuilder(
@@ -140,10 +142,10 @@ class _PixelRevealEngineState extends State<PixelRevealEngine> with SingleTicker
                           state: _picked == null
                               ? AnswerState.idle
                               : o == item.answer
-                                  ? AnswerState.correct
-                                  : o == _picked
-                                      ? AnswerState.wrong
-                                      : AnswerState.disabled,
+                              ? AnswerState.correct
+                              : o == _picked
+                              ? AnswerState.wrong
+                              : AnswerState.disabled,
                         ),
                     ],
                   ),
@@ -190,7 +192,10 @@ class _PixelPainter extends CustomPainter {
     final recorder = ui.PictureRecorder();
     final c = Canvas(recorder);
     final tp = TextPainter(
-      text: TextSpan(text: emoji, style: TextStyle(fontSize: small * 0.85)),
+      text: TextSpan(
+        text: emoji,
+        style: TextStyle(fontSize: small * 0.85),
+      ),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(c, Offset((small - tp.width) / 2, (small - tp.height) / 2));

@@ -1,11 +1,12 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_typography.dart';
 import '../../engine/game_run.dart';
 import '../common/engine_widgets.dart';
+import '../../../../core/services/haptics.dart';
 
 /// Risk / reward games, played with points (never real coins). Variants:
 /// * default — push your luck: draw cards to grow the pot, a 💣 wipes it; bank any time (5 rounds),
@@ -18,10 +19,10 @@ class RiskEngine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (run.game.cfgStr('variant')) {
-        'chest' => _ChestGame(run: run),
-        'business' => _BusinessGame(run: run),
-        _ => _PushYourLuck(run: run),
-      };
+    'chest' => _ChestGame(run: run),
+    'business' => _BusinessGame(run: run),
+    _ => _PushYourLuck(run: run),
+  };
 }
 
 class _PushYourLuck extends StatefulWidget {
@@ -49,12 +50,12 @@ class _PushYourLuckState extends State<_PushYourLuck> {
 
   void _draw() {
     final bomb = _rnd.nextDouble() < _risk;
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     setState(() {
       _draws++;
       if (bomb) {
         _cards.add('💣');
-        _message = '💥 Boum ! Pot perdu ($_pot)';
+        _message = 'Boum ! Pot perdu ($_pot)';
         _pot = 0;
         _next();
       } else {
@@ -69,7 +70,7 @@ class _PushYourLuckState extends State<_PushYourLuck> {
   void _bankIt() {
     setState(() {
       _bank += _pot;
-      _message = '🏦 $_pot sécurisés';
+      _message = '$_pot sécurisés';
       _pot = 0;
       _next();
     });
@@ -81,12 +82,7 @@ class _PushYourLuckState extends State<_PushYourLuck> {
     if (_round >= _rounds) {
       Future<void>.delayed(const Duration(milliseconds: 900), () {
         if (!mounted) return;
-        widget.run.onFinish(GameOutcome(
-          score: _bank,
-          rating: GameOutcome.ratingOf(_bank / 220),
-          won: _bank >= 150,
-          summary: '$_bank points sécurisés',
-        ));
+        widget.run.onFinish(GameOutcome(score: _bank, rating: GameOutcome.ratingOf(_bank / 220), won: _bank >= 150, summary: '$_bank points sécurisés'));
       });
     } else {
       Future<void>.delayed(const Duration(milliseconds: 700), () => mounted ? setState(_cards.clear) : null);
@@ -105,7 +101,7 @@ class _PushYourLuckState extends State<_PushYourLuck> {
               children: [
                 const SizedBox(height: 12),
                 Text('Pot : $_pot', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900)),
-                Text('Risque de 💣 : ${(_risk * 100).round()} %', style: TextStyle(color: Color.lerp(AppColors.success, AppColors.danger, _risk / 0.6))),
+                Text('Risque de bombe : ${(_risk * 100).round()} %', style: TextStyle(color: Color.lerp(AppColors.success, AppColors.danger, _risk / 0.6))),
                 const SizedBox(height: 20),
                 Wrap(
                   spacing: 8,
@@ -117,22 +113,26 @@ class _PushYourLuckState extends State<_PushYourLuck> {
                         width: 58,
                         height: 78,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: c == '💣' ? AppColors.danger : AppColors.surfaceHigh,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(c, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+                        decoration: BoxDecoration(color: c == '💣' ? AppColors.danger : AppColors.surfaceHigh, borderRadius: BorderRadius.circular(10)),
+                        child: c == '💣' ? const Icon(Icons.dangerous_rounded, color: Colors.white, size: 28) : Text(c, style: AppType.number(20)),
                       ),
                   ],
                 ),
                 const Spacer(),
-                SizedBox(height: 28, child: _message == null ? null : Text(_message!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17))),
+                SizedBox(
+                  height: 28,
+                  child: _message == null ? null : Text(_message!, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: FilledButton(onPressed: done ? null : _draw, child: const Text('🃏 Continuer'))),
+                    Expanded(
+                      child: FilledButton(onPressed: done ? null : _draw, child: const Text('🃏 Continuer')),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: OutlinedButton(onPressed: done || _pot == 0 ? null : _bankIt, child: const Text('🏦 Quitter'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: done || _pot == 0 ? null : _bankIt, child: const Text('Quitter')),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -173,7 +173,7 @@ class _ChestGameState extends State<_ChestGame> {
   void _open(int i) {
     if (_opened != null) return;
     final v = _contents[i];
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     setState(() {
       _opened = i;
       _points = v < 0 ? _points ~/ 2 : _points + v;
@@ -181,12 +181,9 @@ class _ChestGameState extends State<_ChestGame> {
     Future<void>.delayed(const Duration(milliseconds: 1200), () {
       if (!mounted) return;
       if (_round + 1 >= _rounds) {
-        widget.run.onFinish(GameOutcome(
-          score: _points,
-          rating: GameOutcome.ratingOf(_points / 250),
-          won: _points >= 180,
-          summary: '$_points points après $_rounds coffres',
-        ));
+        widget.run.onFinish(
+          GameOutcome(score: _points, rating: GameOutcome.ratingOf(_points / 250), won: _points >= 180, summary: '$_points points après $_rounds coffres'),
+        );
         return;
       }
       setState(() {
@@ -203,7 +200,10 @@ class _ChestGameState extends State<_ChestGame> {
       children: [
         GameHud(score: _points, round: _round, total: _rounds),
         const Spacer(),
-        const Text('Un des coffres est piégé 💀', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700)),
+        const Text(
+          'Un des coffres est piégé',
+          style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w700),
+        ),
         const SizedBox(height: 24),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -224,10 +224,11 @@ class _ChestGameState extends State<_ChestGame> {
                           : (_contents[i] < 0 ? AppColors.danger : AppColors.success).withValues(alpha: _opened == i ? 0.6 : 0.2),
                       borderRadius: BorderRadius.circular(18),
                     ),
-                    child: Text(
-                      _opened == null ? '🧰' : (_contents[i] < 0 ? '💀' : '+${_contents[i]}'),
-                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
-                    ),
+                    child: _opened == null
+                        ? const Icon(Icons.inventory_2_outlined, size: 36, color: AppColors.gold)
+                        : (_contents[i] < 0
+                              ? const Icon(Icons.dangerous_rounded, size: 36, color: Colors.white)
+                              : Text('+${_contents[i]}', style: AppType.number(30))),
                   ),
                 ),
               ),
@@ -251,13 +252,13 @@ class _BusinessGame extends StatefulWidget {
 class _BusinessGameState extends State<_BusinessGame> {
   static const _days = 10;
   static const _events = [
-    ('📰 Un influenceur adore le produit !', 1.35),
-    ('🌧️ Saison des pluies, moins de clients', 0.8),
-    ('🚚 Rupture chez le concurrent', 1.25),
-    ('📉 Nouveau concurrent en ville', 0.75),
-    ('🎉 Jour de fête au quartier', 1.2),
-    ('😐 Journée calme', 1.0),
-    ('⚡ Coupure de courant', 0.85),
+    ('Un influenceur adore le produit !', 1.35),
+    ('Saison des pluies, moins de clients', 0.8),
+    ('Rupture chez le concurrent', 1.25),
+    ('Nouveau concurrent en ville', 0.75),
+    ('Jour de fête au quartier', 1.2),
+    ('Journée calme', 1.0),
+    ('Coupure de courant', 0.85),
   ];
 
   late final _rnd = widget.run.random();
@@ -265,7 +266,7 @@ class _BusinessGameState extends State<_BusinessGame> {
   double _cash = 1000;
   int _stock = 0;
   double _price = 100;
-  String _news = '🏪 Ton commerce ouvre ! Achète bas, vends haut.';
+  String _news = 'Ton commerce ouvre ! Achète bas, vends haut.';
 
   double get _worth => _cash + _stock * _price;
 
@@ -282,7 +283,7 @@ class _BusinessGameState extends State<_BusinessGame> {
         _cash += n * _price;
       }
     });
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
   }
 
   void _nextDay() {
@@ -295,12 +296,9 @@ class _BusinessGameState extends State<_BusinessGame> {
     });
     if (_day >= _days) {
       final worth = _worth.round();
-      widget.run.onFinish(GameOutcome(
-        score: worth,
-        rating: GameOutcome.ratingOf((worth - 800) / 1200),
-        won: worth > 1000,
-        summary: 'Valeur finale : $worth 💰 (départ 1000)',
-      ));
+      widget.run.onFinish(
+        GameOutcome(score: worth, rating: GameOutcome.ratingOf((worth - 800) / 1200), won: worth > 1000, summary: 'Valeur finale : $worth (départ 1000)'),
+      );
     }
   }
 
@@ -317,29 +315,37 @@ class _BusinessGameState extends State<_BusinessGame> {
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    _Stat(label: 'Prix', value: '${_price.round()} 💰'),
-                    _Stat(label: 'Stock', value: '$_stock 📦'),
-                    _Stat(label: 'Caisse', value: '${_cash.round()} 💵'),
+                    _Stat(label: 'Prix', value: '${_price.round()}'),
+                    _Stat(label: 'Stock', value: '$_stock'),
+                    _Stat(label: 'Caisse', value: '${_cash.round()}'),
                   ],
                 ),
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    Expanded(child: OutlinedButton(onPressed: () => _trade(1), child: const Text('Acheter 1'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: () => _trade(1), child: const Text('Acheter 1')),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: OutlinedButton(onPressed: () => _trade(5), child: const Text('Acheter 5'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: () => _trade(5), child: const Text('Acheter 5')),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: OutlinedButton(onPressed: () => _trade(-1), child: const Text('Vendre 1'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: () => _trade(-1), child: const Text('Vendre 1')),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: OutlinedButton(onPressed: () => _trade(-1000), child: const Text('Tout vendre'))),
+                    Expanded(
+                      child: OutlinedButton(onPressed: () => _trade(-1000), child: const Text('Tout vendre')),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                FilledButton(onPressed: _day >= _days ? null : _nextDay, child: const Text('☀️ Jour suivant')),
+                FilledButton(onPressed: _day >= _days ? null : _nextDay, child: const Text('Jour suivant')),
               ],
             ),
           ),

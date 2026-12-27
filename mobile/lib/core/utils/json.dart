@@ -71,8 +71,7 @@ extension JsonRead on Json {
 }
 
 /// Casts a decoded JSON value to a list of objects, ignoring anything else.
-List<Json> asObjList(Object? value) =>
-    value is List ? value.whereType<Map<dynamic, dynamic>>().map((m) => m.cast<String, dynamic>()).toList() : const [];
+List<Json> asObjList(Object? value) => value is List ? value.whereType<Map<dynamic, dynamic>>().map((m) => m.cast<String, dynamic>()).toList() : const [];
 
 /// Casts a decoded JSON value to an object, or an empty one.
 Json asObj(Object? value) => value is Map ? value.cast<String, dynamic>() : <String, dynamic>{};
